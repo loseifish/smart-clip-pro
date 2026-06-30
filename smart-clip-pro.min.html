@@ -1,0 +1,1962 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0f0f0f">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' blob: data:; connect-src 'self' https://*.workers.dev https://api.moonshot.cn https://generativelanguage.googleapis.com; media-src 'self' blob:; worker-src 'self' blob:;">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <title>智剪 Pro — AI 智能拆条 + 人工精调</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            amber: { 400: '#fbbf24', 500: '#f59e0b', 600: '#d97706', 700: '#b45309' },
+            dark: { 800: '#1f1f1f', 900: '#141414', 950: '#0a0a0a' }
+          }
+        }
+      }
+    }
+  </script>
+  <script>
+    (function() {
+      const style = document.createElement('style');
+      style.textContent = '.hidden { display: none !important; }';
+      document.head.appendChild(style);
+    })();
+  </script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    html, body { height: 100%; overflow: hidden; background: #0a0a0a; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+    .touch-btn { min-height: 44px; min-width: 44px; }
+    .gradient-amber { background: linear-gradient(135deg, #d97706, #f59e0b, #fbbf24); }
+    .text-gradient-amber { background: linear-gradient(135deg, #fbbf24, #f59e0b); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade-in { animation: fadeIn 0.3s ease-out; }
+    .loading-spinner { width: 40px; height: 40px; border: 3px solid rgba(245,158,11,0.2); border-top-color: #f59e0b; border-radius: 50%; animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .bottom-nav { backdrop-filter: blur(20px); background: rgba(15,15,15,0.95); border-top: 1px solid rgba(255,255,255,0.05); }
+    .nav-item.active { color: #f59e0b; }
+    .modal-backdrop { backdrop-filter: blur(8px); background: rgba(0,0,0,0.7); }
+    .progress-bar { height: 4px; border-radius: 2px; background: #1f1f1f; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, #d97706, #fbbf24); transition: width 0.3s ease; }
+    .toast { animation: slideUp 0.3s ease-out; }
+    @keyframes slideUp { from { transform: translateX(-50%) translateY(20px); opacity: 0; } to { transform: translateX(-50%) translateY(0); opacity: 1; } }
+    .scene-card { transition: all 0.3s; border: 2px solid transparent; }
+    .scene-card.selected { border-color: #f59e0b; background: rgba(245,158,11,0.1); }
+    .video-container { position: relative; background: #000; border-radius: 12px; overflow: hidden; }
+    .video-container video { width: 100%; height: 100%; object-fit: contain; }
+    .watermark-free { position: absolute; bottom: 12px; right: 12px; font-size: 12px; color: rgba(255,255,255,0.45); pointer-events: none; z-index: 10; font-weight: bold; }
+    .watermark-paid { position: absolute; bottom: 8px; right: 8px; font-size: 10px; color: rgba(255,255,255,0.25); pointer-events: none; z-index: 10; }
+    .material-thumb { width: 56px; height: 40px; object-fit: cover; border-radius: 6px; background: #1f1f1f; }
+    .material-item { transition: all 0.2s; border: 2px solid transparent; }
+    .material-item:hover { background: rgba(245,158,11,0.05); }
+    .material-item.selected { border-color: #f59e0b; }
+    .material-item.analyzed { border-color: rgba(16,185,129,0.4); }
+    .segment-group { border-left: 2px solid #f59e0b; }
+    .segment-card { transition: all 0.2s; }
+    .segment-card.selected { border-color: #f59e0b; }
+    .sub-douyin { color: #fff; text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000; font-weight: 800; }
+    .sub-xiaohongshu { color: #1f1f1f; background: #fff; padding: 6px 20px; border-radius: 12px; font-weight: 500; }
+    .sub-bilibili { color: #fff; background: rgba(0,0,0,0.6); padding: 6px 16px; border-radius: 4px; }
+    .sub-kuaishou { color: #fef08a; text-shadow: 2px 2px 0 #000; font-weight: 900; }
+    .sub-zhishi { color: #fff; background: rgba(59,130,246,0.85); padding: 6px 16px; border-radius: 6px; font-weight: 600; }
+    .sub-movie { color: #fbbf24; text-shadow: 0 2px 8px rgba(0,0,0,0.8); font-weight: 700; letter-spacing: 2px; }
+    .member-badge-gold { background: linear-gradient(135deg, #fbbf24, #d97706); }
+    @media (min-width: 768px) { .mobile-only { display: none !important; } }
+    @media (max-width: 767px) { .desktop-only { display: none !important; } }
+  </style>
+</head>
+<body class="text-gray-100 antialiased">
+  <div id="app" class="h-full flex flex-col">
+    <header class="flex-shrink-0 h-14 flex items-center justify-between px-4 border-b border-white/5 bg-dark-950/80 backdrop-blur z-50">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-lg gradient-amber flex items-center justify-center text-dark-950 font-bold text-sm">智</div>
+        <span class="font-bold text-lg">智剪 <span class="text-amber-500">Pro</span></span>
+      </div>
+      <div class="flex items-center gap-3">
+        <button class="text-xs px-2 py-1 rounded bg-white/5 text-gray-400 hover:text-white transition" onclick="app.showMemberCenter()">
+          <i class="fas fa-crown mr-1 text-amber-400"></i><span id="member-badge">免费版</span>
+        </button>
+        <button id="btn-demo" class="text-xs px-2 py-1 rounded bg-white/5 text-gray-400 hover:text-white transition" onclick="app.toggleDemoMode()">
+          <i class="fas fa-flask mr-1"></i><span id="demo-label">演示模式</span>
+        </button>
+        <button id="btn-coins" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-sm font-medium touch-btn" onclick="app.showRedeemModal()">
+          <i class="fas fa-gem text-xs"></i><span id="coin-display">0</span>
+        </button>
+        <button class="mobile-only text-gray-400 touch-btn" onclick="app.showSettings()">
+          <i class="fas fa-cog"></i>
+        </button>
+      </div>
+    </header>
+    <main id="main-content" class="flex-1 overflow-hidden relative">
+      <section id="page-home" class="page h-full overflow-y-auto no-scrollbar p-4 pb-28 md:pb-4">
+        <div class="max-w-4xl mx-auto">
+          <div class="text-center mb-5 pt-2">
+            <h1 class="text-2xl md:text-3xl font-bold mb-1">智剪 Pro — AI 智能拆条 + 人工精调</h1>
+            <p class="text-gray-400 text-sm md:text-base">AI 3分钟粗拆条，人工5分钟精调，成片效率提升5倍</p>
+          </div>
+          <div id="new-user-banner" class="hidden mb-4 p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center gap-2">
+            <i class="fas fa-gift text-amber-400"></i>
+            <span class="text-sm text-amber-400 font-medium">新用户福利：首次分析首个素材免费！</span>
+          </div>
+          <div class="mb-4">
+            <h2 class="text-sm font-medium text-gray-400 mb-2 uppercase tracking-wider">选择场景模板</h2>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div class="scene-card selected rounded-xl p-4 bg-dark-800 cursor-pointer" data-scene="ecommerce" onclick="app.selectScene('ecommerce')">
+                <div class="w-10 h-10 rounded-lg bg-amber-500/10 flex items-center justify-center mb-3"><i class="fas fa-shopping-bag text-amber-500"></i></div>
+                <h3 class="font-semibold text-sm mb-1">电商产品展示</h3>
+                <p class="text-xs text-gray-500">自动提炼卖点</p>
+              </div>
+              <div class="scene-card rounded-xl p-4 bg-dark-800 cursor-pointer" data-scene="live" onclick="app.selectScene('live')">
+                <div class="w-10 h-10 rounded-lg bg-rose-500/10 flex items-center justify-center mb-3"><i class="fas fa-video text-rose-500"></i></div>
+                <h3 class="font-semibold text-sm mb-1">直播高光切片</h3>
+                <p class="text-xs text-gray-500">识别爆点二创</p>
+              </div>
+              <div class="scene-card rounded-xl p-4 bg-dark-800 cursor-pointer relative" data-scene="vlog" onclick="app.selectScene('vlog')">
+                <div class="w-10 h-10 rounded-lg bg-sky-500/10 flex items-center justify-center mb-3"><i class="fas fa-microphone text-sky-500"></i></div>
+                <h3 class="font-semibold text-sm mb-1">口播 Vlog</h3>
+                <p class="text-xs text-gray-500">AI拆条后建议精调气口</p>
+              </div>
+              <div class="scene-card rounded-xl p-4 bg-dark-800 cursor-pointer" data-scene="tutorial" onclick="app.selectScene('tutorial')">
+                <div class="w-10 h-10 rounded-lg bg-emerald-500/10 flex items-center justify-center mb-3"><i class="fas fa-graduation-cap text-emerald-500"></i></div>
+                <h3 class="font-semibold text-sm mb-1">教程知识</h3>
+                <p class="text-xs text-gray-500">步骤分段</p>
+              </div>
+            </div>
+            <div id="vlog-tip" class="hidden mt-3 p-2.5 rounded-lg bg-amber-500/5 border border-amber-500/20 flex items-start gap-2">
+              <i class="fas fa-info-circle text-amber-400 text-xs mt-0.5"></i>
+              <p class="text-[10px] text-amber-400/80 leading-relaxed">口播类素材以画面分析为主，拆条后建议进入精剪台微调气口与停顿</p>
+            </div>
+          </div>
+          <div class="bg-dark-800 rounded-xl p-5 md:p-6">
+            <h2 class="text-sm font-medium text-gray-400 mb-3 uppercase tracking-wider">上传素材</h2>
+            <div id="drop-zone" class="border-2 border-dashed border-white/10 rounded-xl p-8 md:p-10 text-center cursor-pointer transition hover:border-amber-500/30 hover:bg-amber-500/5" onclick="document.getElementById('file-input').click()">
+              <div class="w-16 h-16 rounded-full bg-amber-500/10 flex items-center justify-center mx-auto mb-4">
+                <i class="fas fa-cloud-upload-alt text-2xl text-amber-500"></i>
+              </div>
+              <p class="text-sm font-medium mb-1">点击或拖拽上传多段素材</p>
+              <p class="text-xs text-gray-500">支持 MP4 / MOV / WEBM，单文件 ≤ 500MB，≤ 5分钟</p>
+              <p class="text-xs text-gray-600 mt-1">最多 20 段素材，支持多选和拖拽</p>
+            </div>
+            <input type="file" id="file-input" class="hidden" accept="video/mp4,video/quicktime,video/webm" multiple onchange="app.handleFileSelect(event)">
+            <div id="materials-list" class="hidden mt-4">
+              <div class="flex items-center justify-between mb-2">
+                <p class="text-sm font-medium text-gray-300">已上传 <span id="material-count" class="text-amber-400">0</span> / 20 段</p>
+                <div class="flex gap-2">
+                  <button class="text-xs text-amber-400 hover:text-amber-300 touch-btn" onclick="app.selectAllMaterials(true)">全选</button>
+                  <button class="text-xs text-gray-400 hover:text-gray-300 touch-btn" onclick="app.selectAllMaterials(false)">全不选</button>
+                  <button class="text-xs text-rose-400 hover:text-rose-300 touch-btn" onclick="app.clearAllMaterials()">清空</button>
+                </div>
+              </div>
+              <div id="materials-container" class="space-y-2 max-h-72 overflow-y-auto no-scrollbar"></div>
+              <div class="mt-3 p-3 rounded-lg bg-amber-500/5 border border-amber-500/20 flex items-center justify-between">
+                <div>
+                  <p class="text-xs text-gray-400">本次分析</p>
+                  <p class="text-sm font-bold text-amber-400" id="analyze-cost">0 积分</p>
+                  <p class="text-[10px] text-gray-600" id="analyze-cost-detail">选中 0 段，0 积分/段</p>
+                </div>
+                <button id="btn-analyze" class="px-5 py-2.5 rounded-lg gradient-amber text-dark-950 font-semibold text-sm touch-btn flex items-center gap-2" onclick="app.startAnalyze()">
+                  <i class="fas fa-magic"></i> <span id="analyze-btn-text">AI 智能拆条</span>
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="mt-4 p-4 rounded-xl bg-dark-800">
+            <h3 class="text-xs font-medium text-gray-400 mb-2 uppercase">AI 分析梯度定价</h3>
+            <div class="grid grid-cols-4 gap-2 text-center mb-3">
+              <div class="bg-dark-900 rounded-lg p-2"><p class="text-amber-500 font-bold text-lg">5</p><p class="text-[10px] text-gray-500">1-3 段</p></div>
+              <div class="bg-dark-900 rounded-lg p-2"><p class="text-amber-500 font-bold text-lg">8</p><p class="text-[10px] text-gray-500">4-6 段</p></div>
+              <div class="bg-dark-900 rounded-lg p-2"><p class="text-amber-500 font-bold text-lg">12</p><p class="text-[10px] text-gray-500">7-10 段</p></div>
+              <div class="bg-dark-900 rounded-lg p-2"><p class="text-amber-500 font-bold text-lg">18</p><p class="text-[10px] text-gray-500">10+ 段</p></div>
+            </div>
+            <h3 class="text-xs font-medium text-gray-400 mb-2 uppercase">导出定价</h3>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="bg-dark-900 rounded-lg p-2"><p class="text-amber-500 font-bold text-lg">5</p><p class="text-[10px] text-gray-500">草稿</p></div>
+              <div class="bg-dark-900 rounded-lg p-2"><p class="text-amber-500 font-bold text-lg">10</p><p class="text-[10px] text-gray-500">标清</p></div>
+              <div class="bg-dark-900 rounded-lg p-2"><p class="text-amber-500 font-bold text-lg">15</p><p class="text-[10px] text-gray-500">高清</p></div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="page-analyze" class="page hidden h-full overflow-y-auto no-scrollbar p-4 pb-24 md:pb-4">
+        <div class="max-w-4xl mx-auto">
+          <div class="flex items-center justify-between mb-4">
+            <button class="text-gray-400 hover:text-white touch-btn flex items-center gap-1 text-sm" onclick="app.gotoPage('home')"><i class="fas fa-arrow-left"></i> 返回</button>
+            <span class="text-xs text-gray-500">AI 分析结果</span>
+          </div>
+          <div id="analyze-loading" class="hidden py-12 text-center">
+            <div class="loading-spinner mx-auto mb-4"></div>
+            <p class="text-sm text-gray-400">AI 正在扫描视频内容结构...</p>
+            <p class="text-xs text-gray-600 mt-1">分析视频节奏、情感弧线、平台适配度</p>
+            <div class="progress-bar w-48 mx-auto mt-4"><div id="analyze-progress" class="progress-fill" style="width: 0%"></div></div>
+          </div>
+          <div id="analyze-results">
+            <div class="bg-dark-800 rounded-xl p-4 mb-4">
+              <div class="flex items-center gap-2 mb-3"><i class="fas fa-lightbulb text-amber-500"></i><h3 class="font-semibold text-sm">AI 剪辑建议</h3></div>
+              <p id="ai-summary" class="text-sm text-gray-300 leading-relaxed">上传视频后点击「AI 智能分析」，系统将自动识别高光片段、生成字幕文案与平台适配建议。</p>
+            </div>
+            <div id="bgm-recommendation" class="hidden bg-dark-800 rounded-xl p-4 mb-4 border border-blue-500/20">
+              <div class="flex items-center gap-2 mb-2"><i class="fas fa-music text-blue-400"></i><h3 class="font-semibold text-sm text-blue-400">AI 配乐建议</h3></div>
+              <p class="text-xs text-gray-400 mb-2">基于视频内容风格，推荐以下音乐风格参考。请前往各平台官方音乐库搜索对应风格的无版权音乐。</p>
+              <div id="bgm-tags" class="flex flex-wrap gap-2 mb-2"></div>
+              <div id="bgm-detail" class="text-xs text-gray-500 mb-2 hidden"></div>
+              <div class="p-2 rounded-lg bg-dark-900 border border-white/5">
+                <p class="text-[10px] text-gray-400 mb-1"><i class="fas fa-link mr-1 text-blue-400"></i>推荐无版权音乐来源：</p>
+                <div class="flex flex-wrap gap-1.5">
+                  <span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-400">YouTube Audio Library</span>
+                  <span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-400">Free Music Archive</span>
+                  <span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-400">爱给网</span>
+                  <span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-400">淘声网</span>
+                  <span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-400">抖音创作服务平台</span>
+                </div>
+              </div>
+              <p class="text-[10px] text-gray-600 mt-2">提示：点击标签即可复制搜索关键词，平台官方音乐库通常自带商用授权</p>
+            </div>
+            <div id="segments-groups" class="space-y-4"></div>
+            <div class="mt-4 p-4 rounded-xl bg-amber-500/5 border border-amber-500/20">
+              <p class="text-xs text-amber-400/80 mb-2"><i class="fas fa-info-circle mr-1"></i> 已选择 <span id="selected-count" class="font-bold">0</span> 个片段</p>
+              <div class="space-y-2">
+                <button class="w-full py-2.5 rounded-lg gradient-amber text-dark-950 font-semibold text-sm touch-btn flex items-center justify-center gap-2" onclick="app.openEditor()">进入精剪台（推荐） <i class="fas fa-arrow-right"></i></button>
+                <button class="w-full py-2 rounded-lg bg-dark-900 border border-white/10 text-gray-400 text-sm touch-btn" onclick="app.confirmDirectExport()">直接导出（口播类不推荐）</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="page-editor" class="page hidden h-full flex flex-col p-4 pb-24 md:pb-4">
+        <div class="flex items-center justify-between mb-3 flex-shrink-0">
+          <button class="text-gray-400 hover:text-white touch-btn flex items-center gap-1 text-sm" onclick="app.gotoPage('analyze')"><i class="fas fa-arrow-left"></i> 返回分析</button>
+          <span class="text-xs text-gray-500">精剪台</span>
+          <button class="text-gray-400 hover:text-white touch-btn flex items-center gap-1 text-sm" onclick="app.gotoPage('edit')">跳过精调 <i class="fas fa-arrow-right"></i></button>
+        </div>
+        <div class="flex-1 flex gap-3 min-h-0 overflow-hidden rounded-xl border border-white/5">
+          <div class="w-[25%] flex flex-col bg-dark-800 rounded-l-xl overflow-hidden">
+            <div class="p-2 border-b border-white/5 flex items-center justify-between">
+              <span class="text-[10px] text-gray-400 font-medium">音频波形</span>
+              <span class="text-[10px] text-amber-400 hidden" id="waveform-loading">提取中...</span>
+            </div>
+            <div class="flex-1 relative bg-dark-950" id="waveform-container">
+              <canvas id="waveform-canvas" class="absolute inset-0 w-full h-full"></canvas>
+              <div class="absolute inset-0 flex items-center justify-center text-gray-600 text-xs" id="waveform-placeholder">
+                <div class="text-center"><i class="fas fa-wave-square text-2xl mb-2"></i><p>音频波形</p><p class="text-[10px] mt-1">P1 开发中</p></div>
+              </div>
+            </div>
+            <div class="p-2 border-t border-white/5 text-[10px] text-gray-500 text-center">点击波形跳转播放</div>
+          </div>
+          <div class="w-[50%] flex flex-col bg-dark-800">
+            <div class="p-2 border-b border-white/5 flex items-center justify-between">
+              <span class="text-[10px] text-gray-400 font-medium">视频预览</span>
+              <label class="flex items-center gap-1 text-[10px] text-gray-400 cursor-pointer"><input type="checkbox" id="subtitle-toggle" class="accent-amber-500" checked onchange="app.toggleSubtitlePreview()"> 字幕</label>
+            </div>
+            <div class="flex-1 relative flex items-center justify-center bg-dark-950 p-2" id="editor-preview-container">
+              <video id="editor-video" class="max-w-full max-h-full rounded-lg" controls playsinline></video>
+              <div class="absolute bottom-4 left-4 right-4 flex gap-2 justify-center hidden" id="editor-quick-actions">
+                <button class="px-2 py-1 rounded bg-amber-500/10 text-amber-400 text-[10px] border border-amber-500/20 touch-btn" onclick="app.trimStart(-1)">向前扩 1s</button>
+                <button class="px-2 py-1 rounded bg-amber-500/10 text-amber-400 text-[10px] border border-amber-500/20 touch-btn" onclick="app.trimEnd(0.5)">向后缩 0.5s</button>
+                <button class="px-2 py-1 rounded bg-rose-500/10 text-rose-400 text-[10px] border border-rose-500/20 touch-btn" onclick="app.markAsRubbish()">标记废话</button>
+              </div>
+            </div>
+            <div class="h-8 border-t border-white/5 flex items-center px-2 gap-2">
+              <span class="text-[10px] text-gray-500 font-mono" id="editor-current-time">00:00</span>
+              <div class="flex-1 h-1 bg-dark-900 rounded-full relative cursor-pointer" id="editor-scrubber">
+                <div class="absolute left-0 top-0 h-full bg-amber-500 rounded-full" style="width: 0%" id="editor-progress-bar"></div>
+              </div>
+              <span class="text-[10px] text-gray-500 font-mono" id="editor-total-time">00:00</span>
+            </div>
+          </div>
+          <div class="w-[25%] flex flex-col bg-dark-800 rounded-r-xl overflow-hidden">
+            <div class="p-2 border-b border-white/5 flex items-center justify-between">
+              <span class="text-[10px] text-gray-400 font-medium">片段列表</span>
+              <span class="text-[10px] text-amber-400" id="editor-segment-count">0 段</span>
+            </div>
+            <div class="flex-1 overflow-y-auto no-scrollbar p-2 space-y-2" id="editor-segment-list">
+              <div class="text-center text-gray-600 text-xs py-8">选择片段进行编辑</div>
+            </div>
+            <div class="p-2 border-t border-white/5 space-y-1">
+              <button class="w-full py-1.5 rounded bg-rose-500/10 text-rose-400 text-[10px] border border-rose-500/20 touch-btn" onclick="app.deleteAllRubbish()">删除所有疑似废话</button>
+              <button class="w-full py-1.5 rounded bg-dark-900 text-gray-400 text-[10px] border border-white/10 touch-btn" onclick="app.restoreDeleted()">恢复已删除</button>
+            </div>
+          </div>
+        </div>
+        <div class="mt-3 p-3 rounded-xl bg-dark-800 border border-white/5 flex items-center justify-between flex-shrink-0">
+          <div class="text-xs">
+            <span class="text-gray-400">已选 </span><span class="text-amber-400 font-bold" id="editor-selected-count">0</span><span class="text-gray-400"> 段</span>
+            <span class="text-gray-600 mx-2">|</span>
+            <span class="text-gray-400">预计成片 </span><span class="text-amber-400 font-bold" id="editor-estimated-duration">0s</span>
+          </div>
+          <div class="flex gap-2">
+            <button class="px-4 py-2 rounded-lg bg-dark-900 border border-white/10 text-gray-400 text-sm touch-btn" onclick="app.gotoPage('home')">返回素材库</button>
+            <button class="px-4 py-2 rounded-lg gradient-amber text-dark-950 font-semibold text-sm touch-btn" onclick="app.confirmEditorExport()">确认并导出 <i class="fas fa-arrow-right ml-1"></i></button>
+          </div>
+        </div>
+      </section>
+      <section id="page-edit" class="page hidden h-full overflow-y-auto no-scrollbar p-4 pb-24 md:pb-4">
+        <div class="max-w-4xl mx-auto">
+          <div class="flex items-center justify-between mb-4">
+            <button class="text-gray-400 hover:text-white touch-btn flex items-center gap-1 text-sm" onclick="app.gotoPage(app.state.editorActive ? 'editor' : 'analyze')"><i class="fas fa-arrow-left"></i> 返回</button>
+            <span class="text-xs text-gray-500">包装设置</span>
+          </div>
+          <div class="bg-dark-800 rounded-xl p-4 mb-4">
+            <h3 class="font-semibold text-sm mb-3"><i class="fas fa-crop-alt text-amber-500 mr-2"></i>预览比例</h3>
+            <div class="grid grid-cols-5 gap-2">
+              <button class="ratio-btn selected py-2 rounded-lg bg-dark-900 border border-amber-500 text-xs text-center touch-btn" data-ratio="original" onclick="app.setPreviewRatio('original')"><p class="font-bold">原始</p><p class="text-[10px] text-gray-500">素材比例</p></button>
+              <button class="ratio-btn py-2 rounded-lg bg-dark-900 border border-white/10 text-xs text-center touch-btn" data-ratio="16:9" onclick="app.setPreviewRatio('16:9')"><p class="font-bold">16:9</p><p class="text-[10px] text-gray-500">横屏</p></button>
+              <button class="ratio-btn py-2 rounded-lg bg-dark-900 border border-white/10 text-xs text-center touch-btn" data-ratio="9:16" onclick="app.setPreviewRatio('9:16')"><p class="font-bold">9:16</p><p class="text-[10px] text-gray-500">竖屏</p></button>
+              <button class="ratio-btn py-2 rounded-lg bg-dark-900 border border-white/10 text-xs text-center touch-btn" data-ratio="1:1" onclick="app.setPreviewRatio('1:1')"><p class="font-bold">1:1</p><p class="text-[10px] text-gray-500">正方形</p></button>
+              <button class="ratio-btn py-2 rounded-lg bg-dark-900 border border-white/10 text-xs text-center touch-btn" data-ratio="4:5" onclick="app.setPreviewRatio('4:5')"><p class="font-bold">4:5</p><p class="text-[10px] text-gray-500">小红书</p></button>
+            </div>
+          </div>
+          <div class="video-container mb-4 bg-dark-900" id="preview-container" style="aspect-ratio: 16/9;">
+            <video id="preview-video" controls playsinline></video>
+            <div id="preview-subtitle" class="subtitle-overlay hidden"></div>
+            <div id="preview-watermark" class="watermark-paid">智剪Pro</div>
+          </div>
+          <div class="bg-dark-800 rounded-xl p-4 mb-4">
+            <h3 class="font-semibold text-sm mb-3"><i class="fas fa-closed-captioning text-amber-500 mr-2"></i>字幕风格</h3>
+            <div class="grid grid-cols-3 md:grid-cols-6 gap-2 mb-3">
+              <button class="style-btn selected py-2 rounded-lg bg-dark-900 border border-amber-500 text-xs text-center touch-btn" data-style="douyin" onclick="app.setSubtitleStyle('douyin')"><p class="sub-douyin text-sm mb-1">抖音风</p><span class="text-gray-500">粗体描边</span></button>
+              <button class="style-btn py-2 rounded-lg bg-dark-900 border border-white/10 text-xs text-center touch-btn" data-style="xiaohongshu" onclick="app.setSubtitleStyle('xiaohongshu')"><p class="sub-xiaohongshu text-xs mb-1 inline-block">小红书</p><span class="text-gray-500">白底圆角</span></button>
+              <button class="style-btn py-2 rounded-lg bg-dark-900 border border-white/10 text-xs text-center touch-btn" data-style="bilibili" onclick="app.setSubtitleStyle('bilibili')"><p class="sub-bilibili text-xs mb-1 inline-block">B站</p><span class="text-gray-500">黑底白字</span></button>
+              <button class="style-btn py-2 rounded-lg bg-dark-900 border border-white/10 text-xs text-center touch-btn" data-style="kuaishou" onclick="app.setSubtitleStyle('kuaishou')"><p class="sub-kuaishou text-sm mb-1">快手风</p><span class="text-gray-500">黄字冲击</span></button>
+              <button class="style-btn py-2 rounded-lg bg-dark-900 border border-white/10 text-xs text-center touch-btn" data-style="zhishi" onclick="app.setSubtitleStyle('zhishi')"><p class="sub-zhishi text-xs mb-1 inline-block">知识区</p><span class="text-gray-500">蓝底专业</span></button>
+              <button class="style-btn py-2 rounded-lg bg-dark-900 border border-white/10 text-xs text-center touch-btn" data-style="movie" onclick="app.setSubtitleStyle('movie')"><p class="sub-movie text-sm mb-1">电影感</p><span class="text-gray-500">金色阴影</span></button>
+            </div>
+            <div class="grid grid-cols-2 gap-3 mb-3">
+              <div><label class="text-xs text-gray-400 block mb-1">字体</label><select id="font-family" class="w-full bg-dark-900 rounded-lg border border-white/10 p-2.5 text-sm text-gray-200 focus:border-amber-500/50 focus:outline-none" onchange="app.updateSubtitlePreview()"><option value="Microsoft YaHei, PingFang SC, sans-serif">微软雅黑 / 苹方</option><option value="SimHei, Heiti SC, sans-serif">黑体</option><option value="SimSun, Songti SC, serif">宋体</option><option value="STKaiti, KaiTi, serif">楷体</option><option value="Arial, Helvetica, sans-serif">Arial</option><option value="Impact, Arial Black, sans-serif">Impact</option><option value="Source Han Sans SC, Noto Sans SC, sans-serif">思源黑体</option></select></div>
+              <div><label class="text-xs text-gray-400 block mb-1">字号</label><select id="font-size" class="w-full bg-dark-900 rounded-lg border border-white/10 p-2.5 text-sm text-gray-200 focus:border-amber-500/50 focus:outline-none" onchange="app.updateSubtitlePreview()"><option value="small">小 (16px)</option><option value="medium" selected>中 (20px)</option><option value="large">大 (24px)</option><option value="xlarge">特大 (28px)</option></select></div>
+            </div>
+          </div>
+          <div class="bg-dark-800 rounded-xl p-4 mb-4">
+            <h3 class="font-semibold text-sm mb-3"><i class="fas fa-edit text-amber-500 mr-2"></i>片段字幕编辑</h3>
+            <p class="text-xs text-gray-500 mb-2">可逐条修改 AI 生成的字幕，修正错别字</p>
+            <div id="segment-subtitle-editor" class="space-y-3 max-h-64 overflow-y-auto no-scrollbar"></div>
+          </div>
+          <div class="bg-dark-800 rounded-xl p-4 mb-4">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-semibold text-sm"><i class="fas fa-music text-amber-500 mr-2"></i>背景音乐</h3>
+              <button class="text-xs px-2 py-1 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20 touch-btn" onclick="app.showMusicLibrary()">
+                <i class="fas fa-book mr-1"></i>音乐风格参考库
+              </button>
+            </div>
+            <div class="p-3 rounded-lg bg-dark-900 border border-white/5 mb-3">
+              <div class="flex items-center gap-3 mb-2">
+                <div class="w-10 h-10 rounded-full bg-blue-500/10 flex items-center justify-center"><i class="fas fa-music text-blue-400"></i></div>
+                <div class="flex-1"><p class="text-sm font-medium">上传背景音乐</p><p class="text-xs text-gray-500">MP3 / WAV 格式，导出时自动混音</p></div>
+              </div>
+              <input type="file" id="bgm-input" class="hidden" accept="audio/mp3,audio/wav,audio/mpeg" onchange="app.handleBgmUpload(event)">
+              <div id="bgm-info" class="hidden mb-2 p-2 rounded bg-dark-800 flex items-center justify-between"><span id="bgm-name" class="text-xs text-gray-300"></span><button class="text-xs text-rose-400" onclick="app.clearBgm()">移除</button></div>
+              <button class="w-full py-2 rounded-lg bg-dark-900 border border-white/10 text-sm touch-btn" onclick="document.getElementById('bgm-input').click()">选择音频文件</button>
+              <p class="text-[10px] text-gray-600 mt-2"><i class="fas fa-exclamation-circle mr-1"></i>请确保您拥有该音频的合法使用权，本平台不对音频版权负责</p>
+            </div>
+            <div class="p-3 rounded-lg bg-dark-900 border border-blue-500/10">
+              <p class="text-xs text-blue-400 mb-1"><i class="fas fa-lightbulb mr-1"></i>不知道用什么音乐？</p>
+              <p class="text-xs text-gray-500">打开「音乐风格参考库」，按场景浏览推荐风格、情绪和搜索关键词，前往各平台官方音乐库下载无版权音乐。</p>
+            </div>
+          </div>
+          <div class="bg-dark-800 rounded-xl p-4 mb-4">
+            <h3 class="font-semibold text-sm mb-3"><i class="fas fa-film text-amber-500 mr-2"></i>片头片尾</h3>
+            <div class="space-y-3">
+              <label class="flex items-center gap-3 cursor-pointer touch-btn"><input type="checkbox" id="check-intro" class="w-4 h-4 rounded accent-amber-500" onchange="app.toggleIntroOutro()"><span class="text-sm">添加片头（3秒）</span></label>
+              <div id="intro-input" class="hidden"><input type="text" class="w-full bg-dark-900 rounded-lg border border-white/10 p-2.5 text-sm focus:border-amber-500/50 focus:outline-none" placeholder="输入片头标题，如：新品首发" oninput="app.updateIntroOutro()"><div class="intro-outro-preview mt-2 gradient-amber text-dark-950" id="intro-preview">新品首发</div></div>
+              <label class="flex items-center gap-3 cursor-pointer touch-btn"><input type="checkbox" id="check-outro" class="w-4 h-4 rounded accent-amber-500" onchange="app.toggleIntroOutro()"><span class="text-sm">添加片尾（3秒）</span></label>
+              <div id="outro-input" class="hidden"><input type="text" class="w-full bg-dark-900 rounded-lg border border-white/10 p-2.5 text-sm focus:border-amber-500/50 focus:outline-none" placeholder="输入片尾文案，如：关注查看更多" oninput="app.updateIntroOutro()"><div class="intro-outro-preview mt-2 bg-dark-900 border border-white/10 text-gray-300" id="outro-preview">关注查看更多</div></div>
+            </div>
+          </div>
+          <div class="bg-dark-800 rounded-xl p-4">
+            <h3 class="font-semibold text-sm mb-3"><i class="fas fa-download text-amber-500 mr-2"></i>导出设置</h3>
+            <div class="mb-3">
+              <p class="text-xs text-gray-400 mb-2">导出比例</p>
+              <div class="grid grid-cols-5 gap-2 mb-3">
+                <button class="export-ratio-btn selected py-2 rounded-lg bg-dark-900 border border-amber-500 text-xs text-center touch-btn" data-ratio="original" onclick="app.setExportRatio('original')"><p class="font-bold">原始</p></button>
+                <button class="export-ratio-btn py-2 rounded-lg bg-dark-900 border border-white/10 text-xs text-center touch-btn" data-ratio="16:9" onclick="app.setExportRatio('16:9')"><p class="font-bold">16:9</p></button>
+                <button class="export-ratio-btn py-2 rounded-lg bg-dark-900 border border-white/10 text-xs text-center touch-btn" data-ratio="9:16" onclick="app.setExportRatio('9:16')"><p class="font-bold">9:16</p></button>
+                <button class="export-ratio-btn py-2 rounded-lg bg-dark-900 border border-white/10 text-xs text-center touch-btn" data-ratio="1:1" onclick="app.setExportRatio('1:1')"><p class="font-bold">1:1</p></button>
+                <button class="export-ratio-btn py-2 rounded-lg bg-dark-900 border border-white/10 text-xs text-center touch-btn" data-ratio="4:5" onclick="app.setExportRatio('4:5')"><p class="font-bold">4:5</p></button>
+              </div>
+              <p class="text-xs text-gray-400 mb-2">分辨率</p>
+              <div class="grid grid-cols-4 gap-2 mb-3">
+                <button class="res-btn py-2 rounded-lg bg-dark-900 border border-white/10 text-xs text-center touch-btn" data-res="720" onclick="app.setResolution('720')"><p class="font-bold">720P</p></button>
+                <button class="res-btn selected py-2 rounded-lg bg-dark-900 border border-amber-500 text-xs text-center touch-btn" data-res="1080" onclick="app.setResolution('1080')"><p class="font-bold">1080P</p><p class="text-[10px] text-amber-500">推荐</p></button>
+                <button class="res-btn py-2 rounded-lg bg-dark-900 border border-white/10 text-xs text-center touch-btn" data-res="4k" onclick="app.setResolution('4k')"><p class="font-bold">4K</p></button>
+                <button class="res-btn py-2 rounded-lg bg-dark-900 border border-white/10 text-xs text-center touch-btn" data-res="original" onclick="app.setResolution('original')"><p class="font-bold">原始</p></button>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-3 mb-4">
+              <button class="quality-btn py-2 rounded-lg bg-dark-900 border border-white/10 text-center touch-btn" data-quality="draft" onclick="app.setQuality('draft')"><p class="font-bold text-sm">草稿</p><p class="text-xs text-amber-500">5 积分</p></button>
+              <button class="quality-btn py-2 rounded-lg bg-dark-900 border border-white/10 text-center touch-btn" data-quality="sd" onclick="app.setQuality('sd')"><p class="font-bold text-sm">标清</p><p class="text-xs text-amber-500">10 积分</p></button>
+              <button class="quality-btn selected py-2 rounded-lg bg-dark-900 border border-amber-500 text-center touch-btn" data-quality="hd" onclick="app.setQuality('hd')"><p class="font-bold text-sm">高清</p><p class="text-xs text-amber-500">15 积分</p></button>
+            </div>
+            <button id="btn-export" class="w-full py-3 rounded-lg gradient-amber text-dark-950 font-bold text-sm touch-btn flex items-center justify-center gap-2" onclick="app.startExport()"><i class="fas fa-fire"></i> 开始导出</button>
+          </div>
+        </div>
+      </section>
+      <section id="page-export" class="page hidden h-full flex flex-col items-center justify-center p-4">
+        <div class="text-center max-w-sm w-full">
+          <div class="loading-spinner mx-auto mb-6"></div>
+          <h3 id="export-status" class="text-lg font-semibold mb-2">正在导出视频...</h3>
+          <p class="text-sm text-gray-500 mb-6">浏览器本地渲染，请勿关闭页面</p>
+          <div class="progress-bar w-full mb-2"><div id="export-progress" class="progress-fill" style="width: 0%"></div></div>
+          <p id="export-detail" class="text-xs text-gray-600">初始化 FFmpeg...</p>
+        </div>
+      </section>
+      <section id="page-done" class="page hidden h-full flex flex-col items-center justify-center p-4">
+        <div class="text-center max-w-sm w-full">
+          <div class="w-20 h-20 rounded-full bg-emerald-500/10 flex items-center justify-center mx-auto mb-4"><i class="fas fa-check text-4xl text-emerald-500"></i></div>
+          <h3 class="text-xl font-bold mb-2">导出成功！</h3>
+          <p class="text-sm text-gray-400 mb-6">视频已处理完成，可立即下载</p>
+          <div class="space-y-3">
+            <div class="p-3 rounded-lg bg-dark-800 border border-white/5 text-left mb-3">
+              <p class="text-xs text-gray-400 mb-2"><i class="fas fa-info-circle mr-1 text-amber-400"></i>导出详情</p>
+              <div class="grid grid-cols-2 gap-2 text-xs text-gray-300">
+                <div><span class="text-gray-500">比例：</span><span id="export-info-ratio">-</span></div>
+                <div><span class="text-gray-500">分辨率：</span><span id="export-info-res">-</span></div>
+                <div><span class="text-gray-500">质量：</span><span id="export-info-quality">-</span></div>
+                <div><span class="text-gray-500">时长：</span><span id="export-info-duration">-</span></div>
+                <div class="col-span-2"><span class="text-gray-500">水印：</span><span id="export-info-watermark">-</span></div>
+              </div>
+            </div>
+            <a id="download-link" class="block w-full py-3 rounded-lg gradient-amber text-dark-950 font-bold text-sm text-center touch-btn" download="smart-clip-export.mp4"><i class="fas fa-download mr-2"></i>下载视频</a>
+            <button class="w-full py-3 rounded-lg bg-dark-800 border border-white/10 text-sm font-medium touch-btn" onclick="app.gotoPage('home')"><i class="fas fa-plus mr-2"></i>制作新视频</button>
+          </div>
+        </div>
+      </section>
+    </main>
+    <nav class="mobile-only bottom-nav fixed bottom-0 left-0 right-0 h-16 flex items-center justify-around z-50 pb-safe">
+      <button class="nav-item active flex flex-col items-center gap-1 text-gray-500 text-xs touch-btn px-4" data-page="home" onclick="app.gotoPage('home')"><i class="nav-icon fas fa-home text-lg"></i><span>首页</span></button>
+      <button class="nav-item flex flex-col items-center gap-1 text-gray-500 text-xs touch-btn px-4" data-page="analyze" onclick="app.gotoPage('analyze')"><i class="nav-icon fas fa-scissors text-lg"></i><span>剪辑</span></button>
+      <button class="nav-item flex flex-col items-center gap-1 text-gray-500 text-xs touch-btn px-4" data-page="edit" onclick="app.gotoPage('edit')"><i class="nav-icon fas fa-paint-brush text-lg"></i><span>包装</span></button>
+      <button class="nav-item flex flex-col items-center gap-1 text-gray-500 text-xs touch-btn px-4" onclick="app.showMemberCenter()"><i class="nav-icon fas fa-crown text-lg"></i><span>会员</span></button>
+    </nav>
+    <footer class="mobile-only py-2 px-4 text-center text-[10px] text-gray-600 border-t border-white/5">
+      <p>AI 分析能力由 Moonshot AI 提供技术支持</p>
+      <p class="mt-0.5">本工具为第三方剪辑辅助软件，非 Moonshot AI 官方产品</p>
+    </footer>
+    <div id="modal-redeem" class="modal-backdrop hidden fixed inset-0 z-[60] flex items-center justify-center p-4">
+      <div class="bg-dark-800 rounded-2xl p-6 w-full max-w-sm animate-fade-in">
+        <div class="flex items-center justify-between mb-4"><h3 class="font-bold text-lg">积分中心</h3><button class="text-gray-400 hover:text-white touch-btn" onclick="app.hideModal('modal-redeem')"><i class="fas fa-times"></i></button></div>
+        <div class="text-center mb-4">
+          <p class="text-3xl font-bold text-gradient-amber" id="modal-coins">0</p>
+          <p class="text-xs text-gray-500">当前积分</p>
+          <p class="text-xs text-gray-600 mt-1" id="modal-expiry"></p>
+        </div>
+        <div class="space-y-3 mb-4">
+          <div class="grid grid-cols-2 gap-2">
+            <div class="p-2.5 rounded-lg bg-dark-900 border border-amber-500/20 text-center">
+              <p class="text-xs font-bold text-amber-400">体验包</p>
+              <p class="text-lg font-bold text-white">30</p>
+              <p class="text-[10px] text-gray-500">积分</p>
+              <p class="text-[10px] text-emerald-400">¥19.9</p>
+              <button class="w-full mt-1.5 py-1 rounded bg-amber-500/10 text-amber-400 text-[10px] border border-amber-500/20 touch-btn" onclick="window.open('https://m.tb.cn/h.你的闲鱼链接1','_blank')">闲鱼购买</button>
+            </div>
+            <div class="p-2.5 rounded-lg bg-dark-900 border border-white/5 text-center">
+              <p class="text-xs font-bold text-white">标准包</p>
+              <p class="text-lg font-bold text-white">100</p>
+              <p class="text-[10px] text-gray-500">积分</p>
+              <p class="text-[10px] text-emerald-400">¥59.9</p>
+              <button class="w-full mt-1.5 py-1 rounded bg-dark-800 text-gray-400 text-[10px] border border-white/10 touch-btn" onclick="window.open('https://m.tb.cn/h.你的闲鱼链接2','_blank')">闲鱼购买</button>
+            </div>
+            <div class="p-2.5 rounded-lg bg-dark-900 border border-white/5 text-center">
+              <p class="text-xs font-bold text-white">专业包</p>
+              <p class="text-lg font-bold text-white">300</p>
+              <p class="text-[10px] text-gray-500">积分</p>
+              <p class="text-[10px] text-emerald-400">¥149</p>
+              <button class="w-full mt-1.5 py-1 rounded bg-dark-800 text-gray-400 text-[10px] border border-white/10 touch-btn" onclick="window.open('https://m.tb.cn/h.你的闲鱼链接3','_blank')">闲鱼购买</button>
+            </div>
+            <div class="p-2.5 rounded-lg bg-dark-900 border border-purple-500/20 text-center relative">
+              <span class="absolute -top-1.5 -right-1.5 bg-rose-500 text-white text-[8px] px-1.5 py-0.5 rounded-full">HOT</span>
+              <p class="text-xs font-bold text-purple-400">VIP月卡</p>
+              <p class="text-[10px] text-gray-500">每月20次分析</p>
+              <p class="text-[10px] text-emerald-400">¥39.9</p>
+              <button class="w-full mt-1.5 py-1 rounded bg-purple-500/10 text-purple-400 text-[10px] border border-purple-500/20 touch-btn" onclick="window.open('https://m.tb.cn/h.你的闲鱼链接4','_blank')">闲鱼购买</button>
+            </div>
+          </div>
+          <div class="p-3 rounded-lg bg-dark-900 border border-white/5">
+            <p class="text-xs text-gray-400 mb-2">已有兑换码？立即充值</p>
+            <input type="text" id="redeem-code" class="w-full bg-dark-800 rounded-lg border border-white/10 p-3 text-sm uppercase tracking-widest text-center focus:border-amber-500/50 focus:outline-none font-mono" placeholder="SP-2024-XXXX-XXXX" maxlength="19">
+            <button class="w-full mt-2 py-2 rounded-lg gradient-amber text-dark-950 font-semibold text-sm touch-btn" onclick="app.redeemCode()">立即兑换</button>
+          </div>
+          <button class="w-full py-2 rounded-lg bg-dark-900 border border-white/10 text-sm touch-btn text-amber-400" onclick="app.showTransactionModal()">交易记录</button>
+          <div class="p-3 rounded-lg bg-dark-900/50 border border-white/5">
+            <p class="text-xs text-gray-400 mb-2"><i class="fas fa-info-circle mr-1"></i>购买流程</p>
+            <div class="flex items-center gap-1 text-[10px] text-gray-500">
+              <span class="px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-400">1</span>
+              <span>点击购买</span>
+              <i class="fas fa-chevron-right text-[8px] text-gray-600"></i>
+              <span class="px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-400">2</span>
+              <span>闲鱼付款</span>
+              <i class="fas fa-chevron-right text-[8px] text-gray-600"></i>
+              <span class="px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-400">3</span>
+              <span>自动发码</span>
+            </div>
+            <p class="text-[10px] text-gray-600 mt-1">付款后闲鱼自动发送兑换码，复制回来粘贴即可</p>
+          </div>
+          <div class="text-xs text-gray-500 text-center">
+            <p class="mt-1 text-gray-600">积分自充值之日起 365 天内有效</p>
+            <p class="mt-1 text-emerald-500/80">AI分析或导出失败将自动退款至积分账户</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="modal-transactions" class="modal-backdrop hidden fixed inset-0 z-[60] flex items-center justify-center p-4">
+      <div class="bg-dark-800 rounded-2xl p-6 w-full max-w-sm animate-fade-in max-h-[85vh] overflow-y-auto no-scrollbar">
+        <div class="flex items-center justify-between mb-4"><h3 class="font-bold text-lg">Transaction History</h3><button class="text-gray-400 hover:text-white touch-btn" onclick="app.hideModal('modal-transactions')"><i class="fas fa-times"></i></button></div>
+        <div id="transaction-list" class="space-y-2 text-xs"></div>
+        <div id="transaction-empty" class="hidden text-center py-8 text-gray-500 text-xs">No transaction records</div>
+      </div>
+    </div>
+    <div id="modal-settings" class="modal-backdrop hidden fixed inset-0 z-[60] flex items-center justify-center p-4">
+      <div class="bg-dark-800 rounded-2xl p-6 w-full max-w-sm animate-fade-in max-h-[85vh] overflow-y-auto no-scrollbar">
+        <div class="flex items-center justify-between mb-4"><h3 class="font-bold text-lg">设置</h3><button class="text-gray-400 hover:text-white touch-btn" onclick="app.hideModal('modal-settings')"><i class="fas fa-times"></i></button></div>
+        <div class="flex gap-2 mb-4 border-b border-white/5 pb-2">
+          <button class="setting-tab px-3 py-1.5 text-xs rounded-lg bg-amber-500/10 text-amber-400 font-medium touch-btn" data-tab="advanced" onclick="app.switchSettingTab('advanced')">高级</button>
+          <button class="setting-tab px-3 py-1.5 text-xs rounded-lg text-gray-400 touch-btn" data-tab="enterprise" onclick="app.switchSettingTab('enterprise')">企业模式</button>
+          <button class="setting-tab px-3 py-1.5 text-xs rounded-lg text-gray-400 touch-btn" data-tab="about" onclick="app.switchSettingTab('about')">关于</button>
+        </div>
+        <div id="tab-advanced" class="setting-panel space-y-4">
+          <div><label class="text-xs text-gray-400 block mb-1">Worker 代理地址</label><input type="text" id="worker-url" class="w-full bg-dark-900 rounded-lg border border-white/10 p-2.5 text-xs focus:border-amber-500/50 focus:outline-none" placeholder="https://your-worker.workers.dev"></div>
+          <div><label class="text-xs text-gray-400 block mb-1">签名密钥</label><input type="text" id="auth-token" class="w-full bg-dark-900 rounded-lg border border-white/10 p-2.5 text-xs focus:border-amber-500/50 focus:outline-none" placeholder="可选，与 Worker X_AUTH_TOKEN 一致"></div>
+          <div class="flex items-center justify-between"><span class="text-sm">演示模式</span><button id="toggle-demo-setting" class="w-11 h-6 rounded-full bg-dark-900 relative transition" onclick="app.toggleDemoSetting()"><span class="absolute top-1 left-1 w-4 h-4 rounded-full bg-gray-500 transition transform" id="demo-toggle-knob"></span></button></div>
+          <p class="text-xs text-gray-500">演示模式不消耗积分，使用模拟数据。</p>
+          <button class="w-full py-2 rounded-lg bg-dark-900 border border-white/10 text-sm touch-btn" onclick="app.saveSettings()">保存设置</button>
+        </div>
+        <div id="tab-enterprise" class="setting-panel hidden space-y-4">
+          <div class="p-3 rounded-lg bg-amber-500/5 border border-amber-500/20"><p class="text-xs text-amber-400 mb-2"><i class="fas fa-info-circle mr-1"></i>企业模式</p><p class="text-xs text-gray-400">填入 Moonshot API Key，不消耗平台积分。</p></div>
+          <div><label class="text-xs text-gray-400 block mb-1">API Key</label><input type="password" id="enterprise-key" class="w-full bg-dark-900 rounded-lg border border-white/10 p-2.5 text-xs focus:border-amber-500/50 focus:outline-none" placeholder="sk-..."></div>
+          <div class="flex items-center justify-between"><span class="text-sm">启用企业模式</span><button id="toggle-enterprise" class="w-11 h-6 rounded-full bg-dark-900 relative transition" onclick="app.toggleEnterprise()"><span class="absolute top-1 left-1 w-4 h-4 rounded-full bg-gray-500 transition transform" id="enterprise-toggle-knob"></span></button></div>
+          <button class="w-full py-2 rounded-lg bg-dark-900 border border-white/10 text-sm touch-btn" onclick="app.saveEnterpriseSettings()">保存企业设置</button>
+        </div>
+        <div id="tab-about" class="setting-panel hidden space-y-4 text-xs text-gray-400 leading-relaxed">
+          <div class="text-center"><div class="w-12 h-12 rounded-xl gradient-amber flex items-center justify-center mx-auto mb-2 text-dark-950 font-bold text-lg">智</div><p class="font-bold text-white">智剪 Pro</p><p class="text-gray-500">AI 智能拆条与人工精调工具</p></div>
+          <p>本工具基于 Moonshot AI 多模态大模型能力构建，视频分析由 Kimi 提供底层技术支持。</p>
+          <p>AI 分析结果由算法生成，仅供参考。用户需确保上传素材拥有合法版权。</p>
+          <p>用户上传的视频仅在本地浏览器处理，原始素材不会上传至第三方服务器。</p>
+          <div class="pt-2 border-t border-white/5">
+            <p class="text-gray-500">积分自充值之日起 365 天内有效，过期未使用将自动清零。</p>
+            <p class="text-gray-500 mt-1">AI分析或导出失败将自动退款至积分账户。</p>
+          </div>
+          <div class="pt-3 border-t border-white/5">
+            <p class="text-xs text-gray-500 mb-2"><i class="fas fa-shield-alt mr-1 text-amber-400"></i>数据安全</p>
+            <p class="text-xs text-gray-600 mb-2">所有本地数据（积分、会员、配置）均可一键清除。注意：此操作不可逆，清除后需重新兑换积分。</p>
+            <button class="w-full py-2 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-400 text-sm touch-btn" onclick="app.confirmClearData()">⚠️ 清除所有本地数据</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="modal-member" class="modal-backdrop hidden fixed inset-0 z-[60] flex items-center justify-center p-4">
+      <div class="bg-dark-800 rounded-2xl p-6 w-full max-w-sm animate-fade-in max-h-[90vh] overflow-y-auto no-scrollbar">
+        <div class="flex items-center justify-between mb-4"><h3 class="font-bold text-lg">会员中心</h3><button class="text-gray-400 hover:text-white touch-btn" onclick="app.hideModal('modal-member')"><i class="fas fa-times"></i></button></div>
+        <div class="text-center mb-4">
+          <div class="w-14 h-14 rounded-full gradient-amber flex items-center justify-center mx-auto mb-2 text-dark-950 font-bold text-xl" id="member-icon">免</div>
+          <p class="font-bold text-lg" id="member-level-name">免费用户</p>
+          <p class="text-xs text-gray-500" id="member-expiry">无限期</p>
+        </div>
+        <div class="space-y-3 mb-4" id="member-usage"></div>
+        <div class="p-3 rounded-lg bg-amber-500/5 border border-amber-500/20 mb-4">
+          <p class="text-xs text-amber-400 mb-2">升级推荐</p>
+          <p class="text-xs text-gray-400" id="member-upgrade-hint">开通 VIP 每月 20 次免费分析 + 100 积分</p>
+          <button class="w-full mt-2 py-2 rounded-lg gradient-amber text-dark-950 font-bold text-sm touch-btn" onclick="app.showUpgradeModal()">查看升级方案</button>
+        </div>
+        <div class="text-xs text-gray-500 text-center">
+          <p>在闲鱼搜索「智剪 Pro」购买会员兑换码</p>
+          <p class="mt-1">VIP月卡 ¥39.9 / SVIP年卡 ¥299 / 黄金VIP ¥599</p>
+        </div>
+      </div>
+    </div>
+    <div id="modal-upgrade" class="modal-backdrop hidden fixed inset-0 z-[70] flex items-center justify-center p-4">
+      <div class="bg-dark-800 rounded-2xl p-6 w-full max-w-sm animate-fade-in max-h-[90vh] overflow-y-auto no-scrollbar">
+        <div class="flex items-center justify-between mb-4"><h3 class="font-bold text-lg">升级会员</h3><button class="text-gray-400 hover:text-white touch-btn" onclick="app.hideModal('modal-upgrade')"><i class="fas fa-times"></i></button></div>
+        <div class="space-y-3 mb-4">
+          <div class="p-3 rounded-lg bg-dark-900 border border-amber-500/30 cursor-pointer" onclick="app.selectUpgrade('vip')">
+            <div class="flex items-center justify-between mb-1"><span class="font-bold text-amber-400">VIP 月卡</span><span class="text-lg font-bold">¥39.9</span></div>
+            <p class="text-xs text-gray-400">每月 20 次免费分析 + 100 积分 + 10 次免费导出</p>
+          </div>
+          <div class="p-3 rounded-lg bg-dark-900 border border-white/5 cursor-pointer" onclick="app.selectUpgrade('svip')">
+            <div class="flex items-center justify-between mb-1"><span class="font-bold text-purple-400">SVIP 年卡</span><span class="text-lg font-bold">¥299</span></div>
+            <p class="text-xs text-gray-400">无限次分析 + 300 积分/月 + 所有功能免费</p>
+          </div>
+          <div class="p-3 rounded-lg bg-dark-900 border border-yellow-500/30 cursor-pointer" onclick="app.selectUpgrade('gold')">
+            <div class="flex items-center justify-between mb-1"><span class="font-bold text-yellow-400">黄金 VIP 终身</span><span class="text-lg font-bold">¥599</span></div>
+            <p class="text-xs text-gray-400">限量 200 份 | 终身无限 + 500 积分/月</p>
+          </div>
+        </div>
+        <div class="p-3 rounded-lg bg-dark-900 border border-white/5 mb-4">
+          <p class="text-xs text-gray-400 mb-2">输入会员兑换码</p>
+          <input type="text" id="member-redeem-code" class="w-full bg-dark-800 rounded-lg border border-white/10 p-3 text-sm uppercase tracking-widest text-center focus:border-amber-500/50 focus:outline-none font-mono" placeholder="VIP-XXXX-XXXX 或 SVIP-XXXX" maxlength="20">
+          <button class="w-full mt-2 py-2 rounded-lg gradient-amber text-dark-950 font-semibold text-sm touch-btn" onclick="app.redeemMemberCode()">激活会员</button>
+        </div>
+        <div class="text-xs text-gray-500 text-center">
+          <p>也可购买积分包按量使用</p>
+          <p class="mt-1">体验包 30积分/¥19.9 | 标准包 100积分/¥59.9</p>
+        </div>
+      </div>
+    </div>
+    <div id="modal-music" class="modal-backdrop hidden fixed inset-0 z-[65] flex items-center justify-center p-4">
+      <div class="bg-dark-800 rounded-2xl p-6 w-full max-w-lg animate-fade-in max-h-[90vh] overflow-y-auto no-scrollbar">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="font-bold text-lg"><i class="fas fa-book text-blue-400 mr-2"></i>音乐风格参考库</h3>
+          <button class="text-gray-400 hover:text-white touch-btn" onclick="app.hideModal('modal-music')"><i class="fas fa-times"></i></button>
+        </div>
+        <p class="text-xs text-gray-500 mb-4">本平台不存储任何音频文件，仅提供音乐风格建议。请前往各平台官方音乐库搜索下载无版权音乐。</p>
+        <div class="flex gap-2 mb-4 overflow-x-auto no-scrollbar pb-1" id="music-scene-tabs">
+          <button class="music-tab px-3 py-1.5 text-xs rounded-lg bg-blue-500/10 text-blue-400 font-medium touch-btn whitespace-nowrap" data-scene="ecommerce" onclick="app.switchMusicTab('ecommerce')">🛍️ 电商带货</button>
+          <button class="music-tab px-3 py-1.5 text-xs rounded-lg text-gray-400 touch-btn whitespace-nowrap" data-scene="live" onclick="app.switchMusicTab('live')">📹 直播切片</button>
+          <button class="music-tab px-3 py-1.5 text-xs rounded-lg text-gray-400 touch-btn whitespace-nowrap" data-scene="vlog" onclick="app.switchMusicTab('vlog')">🎙️ 口播Vlog</button>
+          <button class="music-tab px-3 py-1.5 text-xs rounded-lg text-gray-400 touch-btn whitespace-nowrap" data-scene="tutorial" onclick="app.switchMusicTab('tutorial')">🎓 教程知识</button>
+          <button class="music-tab px-3 py-1.5 text-xs rounded-lg text-gray-400 touch-btn whitespace-nowrap" data-scene="emotion" onclick="app.switchMusicTab('emotion')">🎭 按情绪</button>
+        </div>
+        <div id="music-library-content" class="space-y-3"></div>
+        <div class="mt-4 p-3 rounded-lg bg-dark-900 border border-white/5">
+          <p class="text-xs font-medium text-gray-300 mb-2"><i class="fas fa-link text-blue-400 mr-1"></i>无版权音乐推荐来源</p>
+          <div class="grid grid-cols-2 gap-2 text-xs text-gray-400">
+            <div class="p-2 rounded bg-dark-800"><p class="font-medium text-gray-300">YouTube Audio Library</p><p class="text-[10px]">youtube.com/audiolibrary</p><p class="text-[10px] text-blue-400">免费商用，无需署名</p></div>
+            <div class="p-2 rounded bg-dark-800"><p class="font-medium text-gray-300">Free Music Archive</p><p class="text-[10px]">freemusicarchive.org</p><p class="text-[10px] text-blue-400">CC协议，需查看具体条款</p></div>
+            <div class="p-2 rounded bg-dark-800"><p class="font-medium text-gray-300">爱给网</p><p class="text-[10px]">aigei.com</p><p class="text-[10px] text-blue-400">中文素材，部分免费</p></div>
+            <div class="p-2 rounded bg-dark-800"><p class="font-medium text-gray-300">淘声网</p><p class="text-[10px]">tosound.com</p><p class="text-[10px] text-blue-400">音效+音乐，CC协议</p></div>
+            <div class="p-2 rounded bg-dark-800"><p class="font-medium text-gray-300">抖音创作服务平台</p><p class="text-[10px]">creator.douyin.com</p><p class="text-[10px] text-blue-400">抖音官方商用曲库</p></div>
+            <div class="p-2 rounded bg-dark-800"><p class="font-medium text-gray-300">B站创作中心</p><p class="text-[10px]">member.bilibili.com</p><p class="text-[10px] text-blue-400">B站官方音乐库</p></div>
+          </div>
+        </div>
+        <div class="mt-3 p-3 rounded-lg bg-amber-500/5 border border-amber-500/20">
+          <p class="text-xs text-amber-400"><i class="fas fa-exclamation-triangle mr-1"></i>版权提示</p>
+          <p class="text-[10px] text-gray-500 mt-1">本平台仅提供音乐风格建议，不存储或分发任何音频文件。用户上传的音频需确保拥有合法使用权，商用请确认对应平台授权条款。</p>
+        </div>
+      </div>
+    </div>
+    <footer class="desktop-only py-3 px-6 text-center text-[10px] text-gray-600 border-t border-white/5">
+      <p>AI 分析能力由 Moonshot AI 提供技术支持 | 本工具为第三方智能剪辑辅助软件</p>
+      <p class="mt-0.5">用户上传的视频仅在本地浏览器处理，原始素材不会上传至第三方服务器 | AI分析或导出失败将自动退款至积分账户</p>
+    </footer>
+    <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-[70] px-4 py-2.5 rounded-full bg-dark-800 border border-white/10 text-sm shadow-xl flex items-center gap-2 toast"></div>
+    <div id="modal-tos" class="modal-backdrop hidden fixed inset-0 z-[80] flex items-center justify-center p-4">
+      <div class="bg-dark-800 rounded-2xl p-6 w-full max-w-sm animate-fade-in max-h-[80vh] overflow-y-auto no-scrollbar">
+        <div class="text-center mb-4"><div class="w-12 h-12 rounded-xl gradient-amber flex items-center justify-center mx-auto mb-3 text-dark-950 font-bold text-lg">智</div><h3 class="font-bold text-lg">用户协议与隐私声明</h3></div>
+        <div class="space-y-3 mb-5 text-xs text-gray-400 leading-relaxed">
+          <p><strong class="text-gray-300">1. 第三方声明</strong><br>本工具为第三方剪辑辅助软件，非 Moonshot AI 官方产品。AI 分析能力由 Moonshot AI 提供技术支持。</p>
+          <p><strong class="text-gray-300">2. 隐私保护</strong><br>用户上传的视频在本地浏览器进行 AI 内容分析，原始视频文件不会上传至第三方服务器。分析通过端到端加密 API 进行，确保数据安全。</p>
+          <p><strong class="text-gray-300">3. 使用风险</strong><br>AI 分析结果由算法生成，仅供参考。用户需确保上传素材拥有合法版权，本平台不对素材内容负责。</p>
+          <p><strong class="text-gray-300">4. 积分规则</strong><br>积分自充值之日起 365 天内有效，过期未使用将自动清零。AI分析或导出失败将自动退款至积分账户。</p>
+          <p><strong class="text-gray-300">5. 音乐版权与风格建议</strong><br>本平台仅提供音乐风格建议和搜索关键词参考，不存储、分发任何音频文件。用户上传的音频需确保拥有合法使用权。推荐的无版权音乐来源包括 YouTube Audio Library、Free Music Archive、爱给网、淘声网、抖音创作服务平台、B站创作中心等，商用请确认对应平台授权条款。</p>
+          <p><strong class="text-gray-300">6. 免责声明</strong><br>本平台按"现状"提供服务，不对因网络故障、AI 服务中断等导致的损失承担责任。</p>
+        </div>
+        <button class="w-full py-3 rounded-lg gradient-amber text-dark-950 font-bold text-sm touch-btn" onclick="(typeof app !== 'undefined' && app.acceptTos) ? app.acceptTos() : (document.getElementById('modal-tos').classList.add('hidden'), document.getElementById('toast').innerHTML='<span class=\'text-lg\'>🎬</span><span>Welcome to SmartClip Pro!</span>', document.getElementById('toast').classList.remove('hidden'), setTimeout(()=>document.getElementById('toast').classList.add('hidden'),3000))">我已阅读并同意</button>
+      </div>
+    </div>
+  </div>
+  <script type="module">
+let _1 = null;
+let _2 = null;
+let _3 = null;
+async function loadFFmpegLibs() {
+try {
+const _4 = await import('https:
+const _5 = await import('https:
+_1 = _4._1 || _4.default?._1;
+if (!_1) _1 = _4.default;
+_2 = _5._2 || _5.default?._2;
+if (!_2) _2 = _5.default;
+console.log('_1 libs loaded:', _1 ? 'OK' : 'FAIL', _2 ? 'OK' : 'FAIL');
+} catch (e) {
+_3 = e.message;
+console.warn('_1 libs failed to load:', e.message);
+}
+}
+class _0 {
+constructor() {
+this.state = {
+page: 'home',
+coins: parseInt(localStorage.getItem('sp_coins') || '0'),
+demoMode: localStorage.getItem('sp_demo') !== 'false',
+workerUrl: localStorage.getItem('sp_worker') || 'https:
+scene: 'ecommerce',
+exportQuality: 'hd',
+exportRatio: 'original',
+exportResolution: '1080',
+previewRatio: 'original',
+subtitleStyle: 'douyin',
+fontFamily: 'Microsoft YaHei, PingFang SC, sans-serif',
+_4r: 'medium',
+hasIntro: false, hasOutro: false, introTitle: '', outroTitle: '',
+isAnalyzing: false, isExporting: false, ffmpegLoaded: false,
+freeAnalysisUsed: localStorage.getItem('sp_free_analysis') === 'true',
+authToken: localStorage.getItem('sp_auth') || '',
+enterpriseMode: localStorage.getItem('sp_enterprise') === 'true',
+enterpriseKey: localStorage.getItem('sp_enterprise_key') || '',
+_2p: [], nextMaterialId: 1,
+bgmFile: null, bgmUrl: null,
+memberLevel: parseInt(localStorage.getItem('sp_member_level') || '0'),
+memberExpiry: parseInt(localStorage.getItem('sp_member_expiry') || '0'),
+memberMonth: parseInt(localStorage.getItem('sp_member_month') || '0'),
+analysisUsed: parseInt(localStorage.getItem('sp_analysis_used') || '0'),
+exportUsed: parseInt(localStorage.getItem('sp_export_used') || '0'),
+coverUsed: parseInt(localStorage.getItem('sp_cover_used') || '0'),
+transactionHistory: JSON.parse(localStorage.getItem('sp_transactions') || '[]'),
+editorActive: false,
+editorCurrentSegment: 0,
+};
+this.ffmpeg = null;
+this.init();
+}
+init() {
+this.gotoPage('home');
+this.updateCoinDisplay();
+this.updateDemoLabel();
+this.updateMemberBadge();
+this.updateNewUserBanner();
+document.getElementById('worker-_1i').value = this.state.workerUrl;
+document.getElementById('auth-token').value = this.state.authToken;
+document.getElementById('enterprise-key').value = this.state.enterpriseKey;
+this.setupDragDrop();
+this.preloadFFmpeg();
+this.checkCompatibility();
+if (!localStorage.getItem('sp_tos_accepted')) this.showTosModal();
+this.checkMemberExpiry();
+this.fingerprint = this.generateFingerprint();
+}
+getMemberConfig() {
+return {
+0: { name: '免费用户', icon: '免', color: 'text-gray-400', analysisQuota: 3, analysisLimit: 2, durationLimit: 60, resLimit: '720', qualityLimit: 'draft', watermark: 'free', subtitleStyles: 2, coverQuota: 1, projectQuota: 1 },
+1: { name: '积分用户', icon: '积', color: 'text-amber-400', analysisQuota: 999, analysisLimit: 20, durationLimit: 300, resLimit: '4k', qualityLimit: 'hd', watermark: 'paid', subtitleStyles: 6, coverQuota: 999, projectQuota: 5 },
+2: { name: 'VIP', icon: 'V', color: 'text-amber-400', analysisQuota: 20, analysisLimit: 10, durationLimit: 300, resLimit: '4k', qualityLimit: 'hd', watermark: 'paid', subtitleStyles: 6, coverQuota: 10, projectQuota: 20 },
+3: { name: 'SVIP', icon: 'S', color: 'text-purple-400', analysisQuota: 999, analysisLimit: 15, durationLimit: 900, resLimit: '4k', qualityLimit: 'hd', watermark: 'paid', subtitleStyles: 6, coverQuota: 999, projectQuota: 999 },
+4: { name: '黄金VIP', icon: '黄', color: 'text-yellow-400', analysisQuota: 999, analysisLimit: 20, durationLimit: 1800, resLimit: '4k', qualityLimit: 'hd', watermark: 'paid', subtitleStyles: 6, coverQuota: 999, projectQuota: 999 }
+};
+}
+getCurrentMonth() { const _6 = new Date(); return _6.getFullYear() * 12 + _6.getMonth(); }
+checkMemberExpiry() {
+const _7 = Date._7();
+if (this.state.memberExpiry && _7 > this.state.memberExpiry && this.state.memberLevel > 1) {
+this.state.memberLevel = 1; this.saveMember();
+this.showToast('会员已过期，已降级为积分用户', '⚠️');
+}
+const _8 = this.getCurrentMonth();
+if (this.state.memberMonth !== _8) {
+this.state.memberMonth = _8;
+this.state.analysisUsed = 0; this.state.exportUsed = 0; this.state.coverUsed = 0;
+localStorage.setItem('sp_member_month', String(_8));
+localStorage.setItem('sp_analysis_used', '0');
+localStorage.setItem('sp_export_used', '0');
+localStorage.setItem('sp_cover_used', '0');
+}
+}
+generateFingerprint() {
+const _9 = document.createElement('_9');
+const _a = _9.getContext('2d');
+_9.width = 200; _9.height = 50;
+_a.textBaseline = 'alphabetic';
+_a.fillStyle = '#f60';
+_a.fillRect(0, 0, 200, 50);
+_a.fillStyle = '#069';
+_a.font = '14px Arial';
+_a.fillText('SmartClip Pro', 10, 30);
+const _b = _9.toDataURL('image/png');
+const _c = `${_c.width}_3p${_c.height}_3p${_c.colorDepth}`;
+const _d = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const _e = navigator._e;
+const _f = navigator._f;
+const _g = navigator.hardwareConcurrency || 'unknown';
+const _h = `${_b}${_c}${_d}${_e}${_f}${_g}${navigator.userAgent}`;
+let _i = 0;
+for (let _j = 0; _j < _h.length; _j++) {
+const _k = _h.charCodeAt(_j);
+_i = ((_i << 5) - _i) + _k;
+_i = _i & _i;
+}
+return Math.abs(_i).toString(16).padStart(16, '0') + Math.abs(_i ^ 0x5A827999).toString(16).padStart(16, '0') + Math.abs(_i ^ 0x6ED9EBA1).toString(16).padStart(16, '0') + Math.abs(_i ^ 0x8F1BBCDC).toString(16).padStart(16, '0');
+}
+sanitizeInput(_p, maxLength = 200) {
+if (!_p || typeof _p !== 'string') return '';
+return _p
+.substring(0, maxLength)
+.replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&_3n;', '"': '&quot;', "'": '&#x27;' }[c]))
+.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '');
+}
+validateFileName(name) {
+if (!name || typeof name !== 'string') return { valid: false, reason: '文件名不能为空' };
+if (name.length > 200) return { valid: false, reason: '文件名过长（最大200字符）' };
+if (!/^[\w\-\.\_2x\u4e00-\u9fa5]+$/.test(name)) return { valid: false, reason: '文件名包含非法字符' };
+return { valid: true };
+}
+validateRedeemCode(_54) {
+if (!_54 || typeof _54 !== 'string') return { valid: false, reason: '请输入兑换码' };
+const _l = _54.trim().toUpperCase();
+const _m = /^SP-2024-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(_l);
+const _n = /^(VIP|SVIP|GOLD)-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(_l);
+if (!_m && !_n) return { valid: false, reason: '兑换码格式不正确' };
+return { valid: true, normalized: _l };
+}
+encryptStorage(key, value) {
+const _o = 'SmartClipPro2024'; const _p = typeof value === 'string' ? value : JSON.stringify(value);
+let _q = '';
+for (let _j = 0; _j < _p.length; _j++) {
+const _r = _p.charCodeAt(_j) ^ _o.charCodeAt(_j % _o.length);
+_q += String.fromCharCode((_r + _j) % 65536);
+}
+return btoa(_q);
+}
+decryptStorage(key, _q) {
+const _o = 'SmartClipPro2024';
+try {
+const _p = atob(_q);
+let _s = '';
+for (let _j = 0; _j < _p.length; _j++) {
+const _r = (_p.charCodeAt(_j) - _j + 65536) % 65536;
+_s += String.fromCharCode(_r ^ _o.charCodeAt(_j % _o.length));
+}
+return _s;
+} catch {
+return null;
+}
+}
+enableAntiDebug() {
+if (location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+const _t = 160;
+setInterval(() => {
+const _u = performance._7();
+console.clear();
+const _v = performance._7() - _u;
+if (_v > _t) {
+console.log('%c⚠️ 请勿在开发者工具中操作敏感数据', 'color: #f59e0b; font-_1q: 14px; font-weight: bold;');
+}
+}, 3000);
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('keydown', e => {
+if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && e.key === 'I')) {
+e.preventDefault();
+this.showToast('开发者工具已禁用', '⚠️');
+}
+});
+}
+}
+renderSafeText(text) {
+const _w = document.createElement('_w');
+_w.textContent = text; return _w.innerHTML; }
+saveMember() {
+localStorage.setItem('sp_member_level', String(this.state.memberLevel));
+localStorage.setItem('sp_member_expiry', String(this.state.memberExpiry));
+localStorage.setItem('sp_member_month', String(this.state.memberMonth));
+localStorage.setItem('sp_analysis_used', String(this.state.analysisUsed));
+localStorage.setItem('sp_export_used', String(this.state.exportUsed));
+localStorage.setItem('sp_cover_used', String(this.state.coverUsed));
+}
+updateMemberBadge() {
+const _x = this.getMemberConfig()[this.state.memberLevel] || this.getMemberConfig()[0];
+const _y = document.getElementById('member-badge');
+_y.textContent = _x.name;
+_y.className = 'text-xs ' + _x.color;
+}
+showMemberCenter() {
+this.checkMemberExpiry();
+const _x = this.getMemberConfig()[this.state.memberLevel];
+document.getElementById('member-level-name').textContent = _x.name;
+document.getElementById('member-icon').textContent = _x.icon;
+if (this.state.memberExpiry) {
+const _z = Math.ceil((this.state.memberExpiry - Date._7()) / (24 * 3600 * 1000));
+document.getElementById('member-expiry').textContent = _z > 0 ? `剩余 ${_z} 天` : '已过期';
+} else { document.getElementById('member-expiry').textContent = '永久有效'; }
+const _10 = document.getElementById('member-_10');
+_10.innerHTML = '';
+if (this.state.memberLevel >= 2) {
+const _11 = Math._1o(100, (this.state.analysisUsed / _x.analysisQuota) * 100);
+_10.innerHTML += `<_w><p class="text-xs text-gray-400 mb-1">本月分析 ${this.state.analysisUsed}/${_x.analysisQuota === 999 ? '无限' : _x.analysisQuota}</p><_w class="progress-bar"><_w class="progress-fill" style="width:${_11}%"></_w></_w></_w>`;
+const _12 = Math._1o(100, (this.state.exportUsed / 10) * 100);
+_10.innerHTML += `<_w><p class="text-xs text-gray-400 mb-1">本月导出 ${this.state.exportUsed}/10</p><_w class="progress-bar"><_w class="progress-fill" style="width:${_12}%"></_w></_w></_w>`;
+} else {
+_10.innerHTML = `<p class="text-xs text-gray-500 text-center">免费用户每月限 3 次分析</p>`;
+}
+document.getElementById('modal-member').classList.remove('hidden');
+}
+showUpgradeModal() { document.getElementById('modal-upgrade').classList.remove('hidden'); }
+selectUpgrade(level) { this.showToast(`请在闲鱼购买 ${level.toUpperCase()} 兑换码`, '💎'); }
+redeemMemberCode() { this.showToast('会员兑换码功能请通过 Worker 后端实现', '⚠️'); }
+checkFreeLimit(type) {
+if (this.state.demoMode) return true;
+const _x = this.getMemberConfig()[this.state.memberLevel];
+if (this.state.memberLevel === 0) {
+if (type === 'analyze' && this.state.analysisUsed >= _x.analysisQuota) { this.showUpgradePrompt('analyze'); return false; }
+if (type === 'export' && this.state.exportQuality !== 'draft') { this.showToast('免费版仅支持草稿导出，请升级', '💎'); return false; }
+}
+return true;
+}
+getMusicLibrary() {
+return {
+ecommerce: {
+name: '🛍️ 电商带货',
+description: '节奏明快，突出产品卖点，激发购买欲望',
+_48: [
+{ name: '轻快促销', mood: '活力、兴奋、紧迫感', bpm: '120-140', platforms: '抖音/快手/小红书', keywords: 'upbeat pop, 轻快电子, 促销音乐', tips: '适合限时优惠、秒杀活动，前3秒要有抓耳hook' },
+{ name: '电子节奏', mood: '时尚、科技感、高级感', bpm: '128-140', platforms: '抖音/小红书', keywords: 'electronic, EDM, 时尚电子', tips: '适合数码产品、美妆、潮流服饰' },
+{ name: '活力流行', mood: '阳光、积极、亲和力', bpm: '110-130', platforms: '全平台', keywords: 'happy pop, 活力, 阳光', tips: '适合食品、日用品、母婴产品' },
+{ name: '国潮古风', mood: '文化自信、典雅、韵味', bpm: '90-110', platforms: '抖音/小红书', keywords: '国风, 古风, 民乐电子', tips: '适合国货品牌、传统工艺品、茶叶' },
+{ name: '轻快节奏', mood: '轻快、愉悦、日常', bpm: '100-120', platforms: '全平台', keywords: 'light, 轻快, 日常', tips: '适合家居、文具、小商品' },
+]
+},
+live: {
+name: '📹 直播切片',
+description: '热闹氛围，突出直播现场的感染力',
+_48: [
+{ name: '热闹氛围', mood: '热烈、兴奋、互动感', bpm: '120-140', platforms: '抖音/快手', keywords: 'high energy, 热闹, 直播', tips: '适合带货高潮、互动环节切片' },
+{ name: '电子舞曲', mood: '动感、节奏强、燃', bpm: '128-140', platforms: '抖音', keywords: 'dance, EDM, 舞曲', tips: '适合娱乐直播、游戏直播高光' },
+{ name: '搞笑反转', mood: '幽默、意外、戏剧性', bpm: '80-110', platforms: '抖音/快手', keywords: 'comedy, 搞笑, 反转', tips: '适合直播翻车、意外笑点切片' },
+{ name: '情绪渲染', mood: '感动、共鸣、真实', bpm: '70-100', platforms: '抖音/小红书', keywords: 'emotional, 感动, 走心', tips: '适合主播真情流露、粉丝互动感人瞬间' },
+{ name: '悬念紧张', mood: '紧张、期待、抓人', bpm: '100-120', platforms: '全平台', keywords: 'tension, 悬念, 紧张', tips: '适合抽奖、PK、倒计时环节' },
+]
+},
+vlog: {
+name: '🎙️ 口播Vlog',
+description: '轻松自然，不抢人声，营造亲切感',
+_48: [
+{ name: '轻松治愈', mood: '温暖、舒适、放松', bpm: '70-90', platforms: '小红书/B站', keywords: 'chill, 治愈, 轻音乐', tips: '适合日常分享、生活方式类口播' },
+{ name: '民谣吉他', mood: '文艺、清新、故事感', bpm: '80-100', platforms: '小红书/B站', keywords: 'acoustic, 民谣, 吉他', tips: '适合旅行、探店、情感类口播' },
+{ name: 'Lo-fi 轻爵士', mood: '慵懒、高级感、氛围', bpm: '60-80', platforms: 'B站/小红书', keywords: 'lofi, jazz, 轻爵士', tips: '适合知识分享、读书、学习类内容' },
+{ name: '清新流行', mood: '明快、干净、正能量', bpm: '90-110', platforms: '全平台', keywords: 'fresh pop, 清新, 明快', tips: '适合美妆、穿搭、好物分享' },
+{ name: '极简钢琴', mood: '纯粹、安静、专注', bpm: '60-80', platforms: '小红书/B站', keywords: 'piano, 极简, 安静', tips: '适合深度口播、观点输出、独白' },
+]
+},
+tutorial: {
+name: '🎓 教程知识',
+description: '专注不干扰，帮助观众集中注意力',
+_48: [
+{ name: '专注学习', mood: '沉稳、专注、专业', bpm: '60-80', platforms: 'B站/小红书', keywords: 'focus, 专注, 学习', tips: '适合软件教程、技能培训、课程讲解' },
+{ name: '轻音乐', mood: '平和、舒缓、不干扰', bpm: '50-70', platforms: 'B站/小红书', keywords: 'ambient, 轻音乐, 氛围', tips: '适合长时间教程，不分散注意力' },
+{ name: '科技电子', mood: '现代、理性、逻辑感', bpm: '90-110', platforms: 'B站/抖音', keywords: 'tech, 科技, 电子', tips: '适合数码测评、编程、科技科普' },
+{ name: '激励奋进', mood: '积极、向上、动力', bpm: '100-120', platforms: '抖音/小红书', keywords: 'motivational, 励志, 奋斗', tips: '适合成长类、自律类、学习方法分享' },
+{ name: '古典优雅', mood: '典雅、深度、权威', bpm: '60-80', platforms: 'B站', keywords: 'classical, 古典, 优雅', tips: '适合历史、人文、艺术类知识分享' },
+]
+},
+emotion: {
+name: '🎭 按情绪选音乐',
+description: '不看场景，按你想表达的情绪直接选',
+_48: [
+{ name: '开心/兴奋', mood: '快乐、庆祝、正能量', bpm: '120-140', platforms: '全平台', keywords: 'happy, 开心, 庆祝', tips: '适合任何正面内容的背景音乐' },
+{ name: '温柔/治愈', mood: '温暖、安抚、感动', bpm: '60-80', platforms: '小红书/B站', keywords: 'warm, 温柔, 治愈', tips: '适合情感内容、晚安类、安抚类' },
+{ name: '酷炫/炸裂', mood: '霸气、高级、震撼', bpm: '110-130', platforms: '抖音/快手', keywords: 'cool, 酷炫, 炸裂', tips: '适合变装、卡点、产品展示' },
+{ name: '神秘/悬疑', mood: '好奇、探索、未知', bpm: '70-100', platforms: 'B站/抖音', keywords: 'mystery, 神秘, 悬疑', tips: '适合探店、揭秘、推理类内容' },
+{ name: '浪漫/唯美', mood: '甜蜜、梦幻、氛围感', bpm: '60-90', platforms: '小红书/抖音', keywords: 'romantic, 浪漫, 唯美', tips: '适合情侣、婚礼、旅行、日落等场景' },
+{ name: '热血/燃', mood: '拼搏、励志、战斗', bpm: '130-150', platforms: '抖音/B站', keywords: 'epic, 热血, 燃', tips: '适合运动、健身、挑战、逆袭类内容' },
+]
+}
+};
+}
+showMusicLibrary() {
+this.switchMusicTab('ecommerce');
+document.getElementById('modal-music').classList.remove('hidden');
+}
+switchMusicTab(scene) {
+document.querySelectorAll('.music-tab').forEach(tab => {
+const _13 = tab.dataset.scene === scene;
+tab.classList.toggle('bg-blue-500/10', _13);
+tab.classList.toggle('text-blue-400', _13);
+tab.classList.toggle('text-gray-400', !_13);
+});
+const _14 = this.getMusicLibrary();
+const _15 = _14[scene];
+const _16 = document.getElementById('music-library-_2f');
+if (!_15) { _16.innerHTML = '<p class="text-xs text-gray-500">暂无数据</p>'; return; }
+let _17 = `<p class="text-xs text-gray-400 mb-3">${_15.description}</p>`;
+for (const style of _15._48) {
+_17 += `
+<_w class="p-3 rounded-lg bg-dark-900 border border-white/5">
+<_w class="flex items-center justify-between mb-1">
+<span class="font-semibold text-_2l text-white">${style.name}</span>
+<span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-400">${style.bpm} BPM</span>
+</_w>
+<p class="text-xs text-gray-400 mb-1">情绪：${style.mood} | 适用：${style.platforms}</p>
+<_w class="flex items-center gap-2 mb-1">
+<span class="text-[10px] text-gray-500">搜索关键词：</span>
+${style.keywords.split(', ').map(k => `<span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-400 cursor-pointer" onclick="navigator.clipboard.writeText('${k}');app.showToast('已复制: ${k}', '✅')">${k}</span>`).join('')}
+</_w>
+<p class="text-[10px] text-amber-400/70"><_j class="fas fa-lightbulb mr-1"></_j>${style.tips}</p>
+</_w>
+`;
+}
+_16.innerHTML = _17;
+}
+showUpgradePrompt(type) { if (confirm('免费版每月仅限 3 次分析，已用完。是否查看升级方案？')) { this.showUpgradeModal(); } }
+getWatermarkText() { const _x = this.getMemberConfig()[this.state.memberLevel]; return _x.watermark === 'free' ? '智剪 Pro 免费版' : '智剪Pro'; }
+gotoPage(page) {
+this.state.page = page;
+document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+const _18 = document.getElementById(`page-${page}`);
+if (_18) { _18.classList.remove('hidden'); _18.classList.add('animate-fade-in'); }
+document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+const _19 = document.querySelector(`.nav-item[_15-page="${page}"]`);
+if (_19) _19.classList.add('active');
+}
+checkCompatibility() { if (!window.WebAssembly) setTimeout(() => this.showToast('浏览器不支持 WebAssembly，导出可能不可用\n建议 Chrome 90+', '⚠️'), 2000); }
+showTosModal() { const _y = document.getElementById('modal-tos'); _y.classList.remove('hidden'); _y.classList.add('flex'); }
+acceptTos() { try { localStorage.setItem('sp_tos_accepted', 'true'); } catch (e) { console.warn('localStorage blocked:', e); } const _y = document.getElementById('modal-tos'); _y.classList.add('hidden'); _y.classList.remove('flex'); this.showToast('Welcome to SmartClip Pro!', '🎬'); }
+setupDragDrop() {
+const _1a = document.getElementById('drop-zone');
+['dragenter', 'dragover', 'dragleave', 'drop'].forEach(e => { _1a.addEventListener(e, (ev) => { ev.preventDefault(); ev.stopPropagation(); }); });
+_1a.addEventListener('dragenter', () => _1a.classList.add('border-amber-500/30', 'bg-amber-500/5'));
+_1a.addEventListener('dragleave', () => _1a.classList.remove('border-amber-500/30', 'bg-amber-500/5'));
+_1a.addEventListener('drop', (e) => {
+_1a.classList.remove('border-amber-500/30', 'bg-amber-500/5');
+const _1b = Array.from(e.dataTransfer._1b).filter(f => f.type.startsWith('_1k/'));
+if (_1b.length) this.addMaterials(_1b);
+});
+}
+handleFileSelect(e) {
+const _1b = Array.from(e._18._1b);
+if (!_1b.length) return;
+this.addMaterials(_1b);
+}
+async addMaterials(_1b) {
+const _1c = 20;
+const _1d = 500 * 1024 * 1024;
+const _x = this.getMemberConfig()[this.state.memberLevel];
+const _1e = _x.analysisLimit;
+if (this.state._2p.length >= _1c) { this.showToast(`最多 ${_1c} 段素材`, '⚠️'); return; }
+const _1f = [];
+for (const _1g of _1b) {
+if (this.state._2p.length + _1f.length >= _1c) break;
+const _1h = this.validateFileName(_1g.name);
+if (!_1h.valid) { this.showToast(`「${_1g.name}」${_1h.reason}，已跳过`, '⚠️'); continue; }
+if (_1g._1q > _1d) { this.showToast(`${_1g.name} 超过 500MB，已跳过`, '⚠️'); continue; }
+if (!['_1k/mp4', '_1k/quicktime', '_1k/webm'].includes(_1g.type)) { this.showToast(`${_1g.name} 格式不支持`, '⚠️'); continue; }
+_1f.push(_1g);
+}
+if (!_1f.length) return;
+for (const _1g of _1f) {
+const id = this.state.nextMaterialId++;
+const _1i = URL.createObjectURL(_1g);
+const _1j = { id, _1g, _1i, _2t: 0, width: 0, height: 0, name: _1g.name, analyzed: false, _2a: [], selectedSegments: new Set(), _13: true, _1r: null };
+this.state._2p.push(_1j);
+const _1k = document.createElement('_1k'); _1k.preload = 'metadata'; _1k.src = _1i;
+await new Promise((resolve) => { _1k.onloadedmetadata = () => {
+if (_1k._2t > _x.durationLimit) this.showToast(`${_1g.name} 超过 ${_x.durationLimit}秒，建议剪辑后使用`, '⚠️');
+_1j._2t = _1k._2t; _1j.width = _1k.videoWidth; _1j.height = _1k.videoHeight;
+resolve();
+}; _1k.onerror = resolve; });
+const _9 = document.createElement('_9'); _9.width = 112; _9.height = 80;
+const _a = _9.getContext('2d');
+_1k.currentTime = Math._1o(1, _1k._2t * 0.1);
+await new Promise(r => { _1k.onseeked = r; });
+_a.drawImage(_1k, 0, 0, 112, 80);
+_1j._1r = _9.toDataURL('image/jpeg', 0.6);
+}
+this.renderMaterialsList();
+this.updateAnalyzeCost();
+}
+renderMaterialsList() {
+const _1l = document.getElementById('_2p-_1l');
+const _16 = document.getElementById('_2p-_16');
+const _1m = document.getElementById('material-_1m');
+if (!this.state._2p.length) { _1l.classList.add('hidden'); return; }
+_1l.classList.remove('hidden');
+_1m.textContent = this.state._2p.length;
+_16.innerHTML = '';
+this.state._2p.forEach((_1j) => {
+const _1n = document.createElement('_w');
+_1n.className = `material-item flex items-center gap-3 p-3 rounded-lg bg-dark-900 border border-white/5 ${_1j._13 ? '_13' : ''} ${_1j.analyzed ? 'analyzed' : ''}`;
+const _1o = Math.floor(_1j._2t / 60); const _1p = Math.floor(_1j._2t % 60);
+const _1q = (_1j._1g._1q / 1024 / 1024).toFixed(1);
+const _1r = _1j._1r ? `<img src="${_1j._1r}" class="material-_1r" alt="">` : `<_w class="material-_1r flex items-center justify-center"><_j class="fas fa-film text-amber-500 text-xs"></_j></_w>`;
+_1n.innerHTML = `
+<input type="checkbox" class="w-4 _3o-4 rounded accent-amber-500 flex-shrink-0" ${_1j._13 ? '_2y' : ''} onchange="app.toggleMaterialSelect(${_1j.id})">
+${_1r}
+<_w class="flex-1 _1o-w-0 cursor-pointer" onclick="app.previewMaterial(${_1j.id})">
+<p class="text-_2l font-medium truncate">${_1j.name}</p>
+<p class="text-[10px] text-gray-500">${_1o}:${_1p.toString().padStart(2,'0')} / ${_1q}MB / ${_1j.width}_3p${_1j.height}</p>
+</_w>
+${_1j.analyzed ? '<span class="text-[10px] text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded flex-shrink-0">已分析</span>' : ''}
+<button class="text-gray-400 hover:text-rose-400 touch-_58 px-2 flex-shrink-0" onclick="app.removeMaterial(${_1j.id})"><_j class="fas fa-times"></_j></button>
+`;
+_16.appendChild(_1n);
+});
+}
+toggleMaterialSelect(id) {
+const _1j = this.state._2p.find(_2w => _2w.id === id);
+if (_1j) { _1j._13 = !_1j._13; this.renderMaterialsList(); this.updateAnalyzeCost(); }
+}
+selectAllMaterials(_13) { this.state._2p.forEach(_2w => _2w._13 = _13); this.renderMaterialsList(); this.updateAnalyzeCost(); }
+previewMaterial(id) {
+const _1j = this.state._2p.find(_2w => _2w.id === id);
+if (!_1j) return;
+const _1k = document.getElementById('preview-_1k');
+_1k.src = _1j._1i;
+_1k.play();
+this.gotoPage('edit');
+}
+removeMaterial(id) {
+const _1s = this.state._2p.findIndex(_2w => _2w.id === id);
+if (_1s === -1) return;
+const _1j = this.state._2p[_1s];
+if (_1j._1i) URL.revokeObjectURL(_1j._1i);
+this.state._2p.splice(_1s, 1);
+this.renderMaterialsList(); this.updateAnalyzeCost();
+}
+clearAllMaterials() { this.state._2p.forEach(_2w => { if (_2w._1i) URL.revokeObjectURL(_2w._1i); }); this.state._2p = []; this.renderMaterialsList(); this.updateAnalyzeCost(); document.getElementById('_1g-input').value = ''; }
+getAnalyzeCostPerMaterial(_1m) {
+if (_1m <= 3) return 5;
+if (_1m <= 6) return 8;
+if (_1m <= 10) return 12;
+return 18;
+}
+updateAnalyzeCost() {
+const _13 = this.state._2p.filter(_2w => _2w._13 && !_2w.analyzed);
+const _1m = _13.length;
+const _1t = this.getAnalyzeCostPerMaterial(_1m);
+const _1u = _1m * _1t;
+document.getElementById('analyze-_4d').textContent = _1u + ' 积分';
+document.getElementById('analyze-_4d-detail').textContent = `${_1m} 段未分析素材，${_1t} 积分/段`;
+const _1v = document.getElementById('analyze-_58-text');
+if (!_1m) { _1v.textContent = 'AI 智能分析'; return; }
+if (!this.state.demoMode && !this.state.freeAnalysisUsed) { _1v.textContent = 'AI 智能分析（首个素材免费）'; }
+else { _1v.textContent = `AI 智能分析（消耗 ${_1u} 积分）`; }
+}
+selectScene(scene) { this.state.scene = scene; document.querySelectorAll('.scene-_1n').forEach(c => c.classList.toggle('_13', c.dataset.scene === scene)); const _1w = document.getElementById('vlog-_1w'); if (_1w) _1w.classList.toggle('hidden', scene !== 'vlog'); }
+async startAnalyze() {
+const _13 = this.state._2p.filter(_2w => _2w._13 && !_2w.analyzed);
+if (!_13.length) { this.showToast('没有待分析的素材', '⚠️'); return; }
+if (this.state.isAnalyzing) return;
+const _x = this.getMemberConfig()[this.state.memberLevel];
+if (_13.length > _x.analysisLimit) { this.showToast(`当前等级单次分析上限 ${_x.analysisLimit} 段`, '⚠️'); return; }
+if (!this.checkFreeLimit('analyze')) return;
+const _1m = _13.length;
+const _1t = this.getAnalyzeCostPerMaterial(_1m);
+const _1x = _1m * _1t;
+const _1y = !this.state.demoMode && !this.state.freeAnalysisUsed;
+const _1z = _1y ? Math.max(0, _1x - _1t) : _1x;
+if (!this.state.demoMode && !_1y && this.state.coins < _1x) { this.showToast('积分不足', '💎'); this.showRedeemModal(); return; }
+let _20 = null;
+if (!this.state.demoMode && _1z > 0) {
+_20 = this.createTransaction('analyze', -_1z, `AI analysis of ${_13.length} material(_2x)`, null);
+this.state.coins -= _1z;
+this.saveCoins();
+this.updateCoinDisplay();
+}
+this.state.isAnalyzing = true; this.gotoPage('analyze');
+document.getElementById('analyze-_33').classList.remove('hidden');
+document.getElementById('analyze-results').classList.add('hidden');
+document.getElementById('analyze-progress').style.width = '0%';
+let _21 = true;
+try {
+const _22 = []; let _23 = [];
+for (let _j = 0; _j < _13.length; _j++) {
+const _1j = _13[_j];
+document.getElementById('analyze-_33').querySelector('p.text-_2l').textContent = `AI 正在扫描视频内容结构... 第 ${_j+1}/${_13.length} 段`;
+document.getElementById('analyze-progress').style.width = Math.round((_j / _13.length) * 50) + '%';
+const _24 = this.state.demoMode ? await this.simulateAnalyzeSingle(_1j, _j) : await this.realAnalyzeSingle(_1j, _j);
+_22.push(_24.summary); _23 = _23.concat(_24._2a);
+_1j.analyzed = true;
+if (!this.state.demoMode && this.state.memberLevel === 0) { this.state.analysisUsed++; this.saveMember(); }
+}
+document.getElementById('analyze-progress').style.width = '100%';
+document.getElementById('ai-summary').textContent = _22.join(' ');
+const _25 = document.getElementById('bgm-recommendation');
+const _26 = document.getElementById('bgm-tags');
+const _27 = document.getElementById('bgm-detail');
+const _28 = {
+ecommerce: [
+{ tag: '轻快促销', mood: '活力兴奋', bpm: '120-140', tips: '适合前3秒抓耳' },
+{ tag: '电子节奏', mood: '时尚科技感', bpm: '128-140', tips: '适合数码美妆' },
+{ tag: 'upbeat', mood: '积极正能量', bpm: '110-130', tips: '全平台通用' },
+{ tag: '抖音电商', mood: '带货专属', bpm: '120-135', tips: '抖音自带商用曲库' },
+],
+live: [
+{ tag: 'high energy', mood: '热烈兴奋', bpm: '120-140', tips: '适合带货高潮' },
+{ tag: '电子舞曲', mood: '动感燃', bpm: '128-140', tips: '适合游戏娱乐直播' },
+{ tag: '热闹氛围', mood: '互动感强', bpm: '120-135', tips: '适合PK/抽奖' },
+{ tag: '直播专属', mood: '平台推荐', bpm: '110-130', tips: '抖音快手官方曲库' },
+],
+vlog: [
+{ tag: '轻松治愈', mood: '温暖舒适', bpm: '70-90', tips: '不抢人声' },
+{ tag: '民谣吉他', mood: '文艺清新', bpm: '80-100', tips: '适合旅行探店' },
+{ tag: 'chill', mood: '慵懒氛围', bpm: '60-80', tips: '适合知识分享' },
+{ tag: '日常Vlog', mood: '轻快自然', bpm: '90-110', tips: '小红书B站推荐' },
+],
+tutorial: [
+{ tag: '专注学习', mood: '沉稳专业', bpm: '60-80', tips: '长时间不干扰' },
+{ tag: '轻音乐', mood: '平和舒缓', bpm: '50-70', tips: '适合深度教程' },
+{ tag: 'calm', mood: '安静专注', bpm: '60-80', tips: 'B站知识区推荐' },
+{ tag: '知识区', mood: '理性逻辑', bpm: '70-90', tips: '适合科技科普' },
+]
+};
+const _29 = _28[this.state.scene] || _28.ecommerce;
+_26.innerHTML = _29.map(b => `<span class="text-xs px-2 py-1 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20 cursor-pointer" onclick="navigator.clipboard.writeText('${b.tag}');app.showToast('已复制: ${b.tag}', '✅')" title="${b.mood} | ${b.bpm} BPM | ${b.tips}">${b.tag}</span>`).join('');
+_27.classList.remove('hidden');
+_27.innerHTML = _29.map(b => `• <b>${b.tag}</b>：${b.mood}，${b.bpm} BPM — ${b.tips}`).join('<br>');
+_25.classList.remove('hidden');
+this.renderSegmentGroups();
+if (!this.state.demoMode) {
+if (_1y) { this.state.freeAnalysisUsed = true; localStorage.setItem('sp_free_analysis', 'true'); this.updateNewUserBanner(); this.showToast('🎉 首个素材免费！', '✨'); }
+}
+if (_20) this.updateTransaction(_20, 'success');
+this.renderMaterialsList(); this.updateAnalyzeCost();
+} catch (e) { console.error(e); _21 = false; this.showToast('分析失败：' + e.message, '❌'); if (_20) { this.updateTransaction(_20, 'failed', e.message); this.refundTransaction(_20, 'AI分析失败退款'); } }
+finally { this.state.isAnalyzing = false; document.getElementById('analyze-_33').classList.add('hidden'); document.getElementById('analyze-results').classList.remove('hidden'); }
+}
+async simulateAnalyzeSingle(_1j, _1s) {
+await new Promise(r => setTimeout(r, 600));
+const _15 = { _2a: [{ _u: 5, end: 20, reason: '开场节奏紧凑，前3秒强钩子', subtitle: '开场即高能！', style: 'douyin', confidence: 0.95 }, { _u: 30, end: 45, reason: '核心信息密度高，转化点', subtitle: '重点来了！', style: 'douyin', confidence: 0.88 }] };
+const _2a = _15._2a.map((_2x, _j) => ({ ..._2x, materialId: _1j.id, materialIdx: _1s, globalIdx: _j, displayStart: _2x._u, displayEnd: _2x.end }));
+return { summary: 'AI 分析完成：该视频节奏紧凑，建议在开场5秒和核心信息段做重点剪辑，匹配抖音快节奏风格。', _2a };
+}
+async realAnalyzeSingle(_1j, _1s) {
+const _2b = await this.extractFrames(_1j);
+const _2c = this.buildAnalyzePrompt(_1j);
+const _2d = [{ role: 'user', _2f: [{ type: 'text', text: _2c }, ..._2b.map(f => ({ type: 'image_url', image_url: { _1i: f } }))] }];
+const _2e = await this.fetchWithRetry(`${this.state.workerUrl}/analyze`, {
+method: 'POST', _4z: { 'Content-Type': 'application/json' },
+body: JSON.stringify({ _2d, response_format: { type: 'json_object' }, videoName: _1j.name })
+}, 2, 3000);
+if (!_2e.ok) throw new Error(`API ${_2e._4a}`);
+const _24 = await _2e.json();
+const _2f = _24.choices?.[0]?.message?._2f;
+if (!_2f) throw new Error('Empty');
+let _15; try { _15 = typeof _2f === 'string' ? JSON.parse(_2f) : _2f; } catch { _15 = { _2a: [] }; }
+const _2a = (_15._2a || []).map((_2x, _j) => ({ ..._2x, materialId: _1j.id, materialIdx: _1s, globalIdx: _j, displayStart: _2x._u, displayEnd: _2x.end }));
+return { summary: _15.summary || '分析完成', _2a };
+}
+async extractFrames(_1j) {
+const _1k = document.createElement('_1k'); _1k.src = _1j._1i; _1k.crossOrigin = 'anonymous';
+await new Promise((r) => { _1k.onloadeddata = r; });
+const _9 = document.createElement('_9'); const _a = _9.getContext('2d');
+_9.width = 320; _9.height = Math.round(320 * _1j.height / _1j.width);
+const _2b = [];
+for (const _2g of [0.1, 0.3, 0.5, 0.7, 0.9]) {
+_1k.currentTime = _1j._2t * _2g;
+await new Promise(r => { _1k.onseeked = r; });
+_a.drawImage(_1k, 0, 0, _9.width, _9.height);
+_2b.push(_9.toDataURL('image/jpeg', 0.7));
+}
+return _2b;
+}
+buildAnalyzePrompt(_1j) {
+const _2h = { ecommerce: '电商产品展示', live: '直播高光切片', vlog: '口播 Vlog', tutorial: '教程知识' };
+const _1o = Math.floor(_1j._2t / 60); const _1p = Math.floor(_1j._2t % 60);
+return `You are an AI-powered _1k _2f analyst specializing in short-form _1k editing for platforms like TikTok, Douyin, Xiaohongshu, Bilibili, and Kuaishou.
+You are analyzing a _1k (${_1o}_2w${_1p}_2x, scene: ${_2h[this.state.scene]}) by examining its visual progression sampled at regular intervals. Based on narrative arc, emotional peaks, engagement hooks, and _f-specific _2f patterns, identify the 2-3 most compelling highlight _2a.
+Analysis methodology:
+1. Visual narrative progression — examine how the story unfolds across the _1k
+2. Emotional arc identification — detect peak moments, tension points, and release
+3. Platform-specific pattern matching — match _2f to optimal _f style (Douyin: fast-paced hooks; Xiaohongshu: aesthetic/educational; Bilibili: in-depth storytelling; Kuaishou: authentic grassroots)
+4. Engagement potential assessment — evaluate hook quality, retention probability, and shareability
+For each segment, provide:
+- _u: Start time in seconds (integer)
+- end: End time in seconds (integer)
+- reason: Why this segment is engaging (20-40 characters)
+- subtitle: Catchy, _f-appropriate subtitle text (15-30 characters)
+- style: Recommended _f style (douyin/xiaohongshu/bilibili/kuaishou/zhishi/movie)
+Also include a "confidence" score (0.0-1.0) for each segment reflecting analysis certainty.
+Return JSON format:
+{"summary":"Overall analysis and editing strategy","_2a":[{"_u":10,"end":25,"reason":"理由","subtitle":"文案","style":"douyin","confidence":0.92}]}`;
+}
+renderSegmentGroups() {
+const _16 = document.getElementById('_2a-groups');
+_16.innerHTML = '';
+let _2i = 0;
+this.state._2p.forEach((_1j, matIdx) => {
+if (!_1j._2a.length) return;
+const _2j = document.createElement('_w');
+_2j.className = 'segment-_2j mb-4 pl-3';
+const _2k = document.createElement('_w');
+_2k.className = 'flex items-center gap-2 mb-2';
+_2k.innerHTML = `<span class="text-xs font-bold text-amber-400">素材 ${matIdx+1}</span><span class="text-xs text-gray-500">${_1j.name}</span>`;
+_2j.appendChild(_2k);
+const _1l = document.createElement('_w'); _1l.className = 'space-_3q-2';
+_1j._2a.forEach((_3z, _j) => {
+const _13 = _1j.selectedSegments.has(_j);
+if (_13) _2i++;
+const _1n = document.createElement('_w');
+_1n.className = `segment-_1n rounded-lg p-3 bg-dark-800 border border-white/5 cursor-pointer ${_13 ? '_13' : ''}`;
+_1n.onclick = () => { if (_13) _1j.selectedSegments.delete(_j); else _1j.selectedSegments.add(_j); this.renderSegmentGroups(); };
+const _2l = Math.floor(_3z._u / 60); const _2m = _3z._u % 60; const _2n = Math.floor(_3z.end / 60); const _2o = _3z.end % 60;
+_1n.innerHTML = `<_w class="flex items-_u gap-2"><_w class="w-4 _3o-4 rounded-full border-2 flex items-center justify-center flex-shrink-0 mt-0.5 ${_13 ? 'border-amber-500 bg-amber-500' : 'border-white/20'}">${_13 ? '<_j class="fas fa-_55 text-dark-950 text-[8px]"></_j>' : ''}</_w><_w class="flex-1 _1o-w-0"><_w class="flex items-center gap-2"><span class="text-xs font-mono text-amber-400">${_2l}:${_2m.toString().padStart(2,'0')}-${_2n}:${_2o.toString().padStart(2,'0')}</span><span class="text-[10px] text-gray-500">(${_3z.end-_3z._u}_2x)</span>${_3z.confidence ? `<span class="text-[10px] px-1.5 py-0.5 rounded ${_3z.confidence >= 0.9 ? 'bg-emerald-500/20 text-emerald-400' : _3z.confidence >= 0.8 ? 'bg-amber-500/20 text-amber-400' : 'bg-gray-500/20 text-gray-400'}">${Math.round(_3z.confidence*100)}% 置信度</span>` : ''}</_w><p class="text-[10px] text-gray-400">${_3z.reason}</p><p class="text-xs text-gray-300 italic mt-1">"${_3z.subtitle}"</p></_w></_w>`;
+_1l.appendChild(_1n);
+});
+_2j.appendChild(_1l);
+_16.appendChild(_2j);
+});
+document.getElementById('_13-_1m').textContent = _2i;
+}
+gotoEdit() {
+const _2i = this.state._2p.reduce((_3f, _2w) => _3f + _2w.selectedSegments._1q, 0);
+if (!_2i) { this.showToast('请至少选择一个片段', '⚠️'); return; }
+this.renderSegmentSubtitleEditor();
+this.updateSubtitlePreview();
+this.updateWatermark();
+this.gotoPage('edit');
+}
+confirmDirectExport() {
+const _2i = this.state._2p.reduce((_3f, _2w) => _3f + _2w.selectedSegments._1q, 0);
+if (!_2i) { this.showToast('请至少选择一个片段', '⚠️'); return; }
+if (this.state.scene === 'vlog') {
+if (!confirm('口播类素材建议进入精剪台微调气口与停顿，直接导出效果可能不佳。\n\n是否仍要直接导出？')) return;
+}
+this.gotoPage('edit');
+}
+openEditor() {
+const _2i = this.state._2p.reduce((_3f, _2w) => _3f + _2w.selectedSegments._1q, 0);
+if (!_2i) { this.showToast('请至少选择一个片段', '⚠️'); return; }
+this.state.editorActive = true;
+this.state.editorCurrentSegment = 0;
+this.state.waveformData = null;
+this.state.waveformZoom = this.state.scene === 'vlog' ? 4 : 1;
+this.renderEditorSegmentList();
+this.loadEditorVideo();
+this.updateEditorStats();
+this.gotoPage('editor');
+this.extractAudioForWaveform();
+}
+renderEditorSegmentList() {
+const _16 = document.getElementById('editor-segment-_1l');
+const _2p = this.state._2p.filter(_2w => _2w._13 && _2w._2a.length);
+let _23 = [];
+_2p.forEach((_1j, matIdx) => {
+_1j._2a.forEach((_3z, segIdx) => {
+if (_1j.selectedSegments.has(segIdx)) {
+_23.push({ ..._3z, matIdx, segIdx, globalIdx: _23.length });
+}
+});
+});
+document.getElementById('editor-segment-_1m').textContent = _23.length + ' 段';
+if (!_23.length) { _16.innerHTML = '<_w class="text-center text-gray-600 text-xs py-8">No _2a _13</_w>'; return; }
+_16.innerHTML = _23.map((_3z, _j) => {
+const _2q = this.state.editorCurrentSegment === _j;
+const _2r = _3z.confidence >= 0.9 ? 'hook' : _3z.confidence >= 0.8 ? 'product' : 'cta';
+const _2s = _2r === 'hook' ? 'text-amber-400' : _2r === 'product' ? 'text-emerald-400' : 'text-blue-400';
+const _2l = Math.floor(_3z._u / 60); const _2m = Math.floor(_3z._u % 60);
+const _2n = Math.floor(_3z.end / 60); const _2o = Math.floor(_3z.end % 60);
+const _2t = (_3z.end - _3z._u).toFixed(1);
+return `<_w class="p-2 rounded-lg border ${_2q ? 'bg-amber-500/5 border-amber-500/30' : 'bg-dark-900 border-white/5'} cursor-pointer touch-_58" onclick="app.selectEditorSegment(${_j})">
+<_w class="flex items-center justify-between mb-1">
+<span class="text-[10px] font-bold ${_2s}">${_2r.toUpperCase()}</span>
+<span class="text-[10px] text-gray-500">${_2l}:${String(_2m).padStart(2,'0')} - ${_2n}:${String(_2o).padStart(2,'0')} (${_2t}_2x)</span>
+</_w>
+<p class="text-[10px] text-gray-400 truncate">${_3z.reason}</p>
+<p class="text-[10px] text-gray-300 italic">"${_3z.subtitle}"</p>
+${_3z.confidence ? `<_w class="mt-1 _3o-1 bg-dark-950 rounded-full overflow-hidden"><_w class="_3o-full ${_3z.confidence >= 0.9 ? 'bg-emerald-500' : 'bg-amber-500'}" style="width:${Math.round(_3z.confidence*100)}%"></_w></_w>` : ''}
+<_w class="flex gap-1 mt-1.5 pt-1.5 border-t border-white/5">
+<button class="flex-1 py-0.5 rounded bg-dark-950 text-gray-400 text-[9px] touch-_58" onclick="event.stopPropagation();app.splitSegment(${_j})">拆分</button>
+${_j < _23.length - 1 ? `<button class="flex-1 py-0.5 rounded bg-dark-950 text-gray-400 text-[9px] touch-_58" onclick="event.stopPropagation();app.mergeSegments(${_j},${_j+1})">合并</button>` : '<_w class="flex-1"></_w>'}
+<button class="flex-1 py-0.5 rounded bg-dark-950 text-rose-400/60 text-[9px] touch-_58" onclick="event.stopPropagation();app.deleteEditorSegment(${_j})">删除</button>
+</_w>
+</_w>`;
+}).join('');
+}
+selectEditorSegment(_1s) {
+this.state.editorCurrentSegment = _1s;
+this.renderEditorSegmentList();
+this.loadEditorVideo();
+document.getElementById('editor-quick-actions').classList.remove('hidden');
+}
+loadEditorVideo() {
+const _1k = document.getElementById('editor-_1k');
+const _2p = this.state._2p.filter(_2w => _2w._13 && _2w._2a.length);
+let _23 = [];
+_2p.forEach((_1j) => {
+_1j._2a.forEach((_3z, segIdx) => {
+if (_1j.selectedSegments.has(segIdx)) _23.push({ _3z, _1j });
+});
+});
+const _2u = _23[this.state.editorCurrentSegment];
+if (!_2u) return;
+_1k.src = _2u._1j._1i;
+_1k.currentTime = _2u._3z._u;
+_1k.onloadeddata = () => { _1k.play(); };
+_1k.ontimeupdate = () => {
+if (_1k.currentTime >= _2u._3z.end) { _1k.currentTime = _2u._3z._u; _1k.play(); }
+const _2v = (_1k.currentTime / _1k._2t) * 100;
+document.getElementById('editor-progress-bar').style.width = _2v + '%';
+document.getElementById('editor-_2u-time').textContent = this.formatTime(_1k.currentTime);
+document.getElementById('editor-_1u-time').textContent = this.formatTime(_1k._2t);
+this.redrawWaveformPlayhead();
+};
+}
+formatTime(seconds) {
+const _2w = Math.floor(seconds / 60);
+const _2x = Math.floor(seconds % 60);
+return String(_2w).padStart(2, '0') + ':' + String(_2x).padStart(2, '0');
+}
+toggleSubtitlePreview() {
+const _2y = document.getElementById('subtitle-toggle')._2y;
+this.showToast(_2y ? '字幕显示开启' : '字幕显示关闭', '✅');
+}
+trimStart(delta) {
+const _2p = this.state._2p.filter(_2w => _2w._13 && _2w._2a.length);
+let _23 = [];
+_2p.forEach((_1j) => { _1j._2a.forEach((_3z, segIdx) => { if (_1j.selectedSegments.has(segIdx)) _23.push({ _3z, _1j }); }); });
+const _2u = _23[this.state.editorCurrentSegment];
+if (!_2u) return;
+_2u._3z._u = Math.max(0, _2u._3z._u + delta);
+this.renderEditorSegmentList();
+this.loadEditorVideo();
+this.updateEditorStats();
+this.showToast(`起始时间 ${delta > 0 ? '后移' : '前移'} ${Math.abs(delta)}_2x`, '✅');
+}
+trimEnd(delta) {
+const _2p = this.state._2p.filter(_2w => _2w._13 && _2w._2a.length);
+let _23 = [];
+_2p.forEach((_1j) => { _1j._2a.forEach((_3z, segIdx) => { if (_1j.selectedSegments.has(segIdx)) _23.push({ _3z, _1j }); }); });
+const _2u = _23[this.state.editorCurrentSegment];
+if (!_2u) return;
+_2u._3z.end = Math.max(_2u._3z._u + 1, _2u._3z.end + delta);
+this.renderEditorSegmentList();
+this.loadEditorVideo();
+this.updateEditorStats();
+this.showToast(`结束时间 ${delta > 0 ? '后移' : '前移'} ${Math.abs(delta)}_2x`, '✅');
+}
+markAsRubbish() {
+const _2p = this.state._2p.filter(_2w => _2w._13 && _2w._2a.length);
+let _23 = [];
+_2p.forEach((_1j) => { _1j._2a.forEach((_3z, segIdx) => { if (_1j.selectedSegments.has(segIdx)) _23.push({ _3z, _1j, segIdx }); }); });
+const _2u = _23[this.state.editorCurrentSegment];
+if (!_2u) return;
+_2u._1j.selectedSegments.delete(_2u.segIdx);
+this.renderEditorSegmentList();
+this.updateEditorStats();
+this.showToast('已标记为废话并删除', '✅');
+}
+deleteAllRubbish() {
+if (!confirm('将删除所有被标记为"疑似废话"的片段，是否继续？')) return;
+this.state._2p.forEach(_1j => {
+_1j._2a.forEach((_3z, _1s) => {
+if (_3z.rubbish) _1j.selectedSegments.delete(_1s);
+});
+});
+this.renderEditorSegmentList();
+this.updateEditorStats();
+this.showToast('已删除所有疑似废话片段', '✅');
+}
+restoreDeleted() {
+this.state._2p.forEach(_1j => {
+_1j._2a.forEach((_3z, _1s) => {
+if (!_1j.selectedSegments.has(_1s)) _1j.selectedSegments.add(_1s);
+});
+});
+this.renderEditorSegmentList();
+this.updateEditorStats();
+this.showToast('已恢复所有片段', '✅');
+}
+splitSegment(globalIdx) {
+const _2p = this.state._2p.filter(_2w => _2w._13 && _2w._2a.length);
+let _23 = [];
+_2p.forEach((_1j) => { _1j._2a.forEach((_3z, segIdx) => { if (_1j.selectedSegments.has(segIdx)) _23.push({ _3z, _1j, segIdx }); }); });
+const _18 = _23[globalIdx];
+if (!_18) return;
+const _2z = (_18._3z._u + _18._3z.end) / 2;
+if (_18._3z.end - _18._3z._u < 2) { this.showToast('片段太短，无法拆分', '⚠️'); return; }
+const _30 = { ..._18._3z, _u: _2z, end: _18._3z.end, globalIdx: _23.length, subtitle: _18._3z.subtitle + ' (后半)' };
+_18._3z.end = _2z;
+_18._3z.subtitle = _18._3z.subtitle + ' (前半)';
+_18._1j._2a.push(_30);
+_18._1j.selectedSegments.add(_18._1j._2a.length - 1);
+this.renderEditorSegmentList();
+this.updateEditorStats();
+this.redrawWaveformPlayhead();
+this.showToast('已拆分为两段', '✅');
+}
+mergeSegments(idx1, idx2) {
+const _2p = this.state._2p.filter(_2w => _2w._13 && _2w._2a.length);
+let _23 = [];
+_2p.forEach((_1j) => { _1j._2a.forEach((_3z, segIdx) => { if (_1j.selectedSegments.has(segIdx)) _23.push({ _3z, _1j, segIdx }); }); });
+const _31 = _23[idx1]; const _32 = _23[idx2];
+if (!_31 || !_32) return;
+if (_31._1j !== _32._1j) { this.showToast('只能合并同一素材的片段', '⚠️'); return; }
+_31._3z.end = _32._3z.end;
+_31._3z.subtitle = _31._3z.subtitle + ' ' + _32._3z.subtitle;
+_31._1j.selectedSegments.delete(_32.segIdx);
+this.renderEditorSegmentList();
+this.updateEditorStats();
+this.redrawWaveformPlayhead();
+this.showToast('已合并为一段', '✅');
+}
+deleteEditorSegment(globalIdx) {
+const _2p = this.state._2p.filter(_2w => _2w._13 && _2w._2a.length);
+let _23 = [];
+_2p.forEach((_1j) => { _1j._2a.forEach((_3z, segIdx) => { if (_1j.selectedSegments.has(segIdx)) _23.push({ _3z, _1j, segIdx }); }); });
+const _18 = _23[globalIdx];
+if (!_18) return;
+_18._1j.selectedSegments.delete(_18.segIdx);
+this.renderEditorSegmentList();
+this.updateEditorStats();
+this.redrawWaveformPlayhead();
+this.showToast('已删除片段', '✅');
+}
+confirmEditorExport() {
+this.renderSegmentSubtitleEditor();
+this.updateSubtitlePreview();
+this.updateWatermark();
+this.gotoPage('edit');
+}
+updateEditorStats() {
+const _2p = this.state._2p.filter(_2w => _2w._13 && _2w._2a.length);
+let _1m = 0; let _2t = 0;
+_2p.forEach((_1j) => {
+_1j._2a.forEach((_3z, segIdx) => {
+if (_1j.selectedSegments.has(segIdx)) { _1m++; _2t += (_3z.end - _3z._u); }
+});
+});
+document.getElementById('editor-_13-_1m').textContent = _1m;
+document.getElementById('editor-estimated-_2t').textContent = _2t + '_2x';
+}
+async extractAudioForWaveform() {
+const _33 = document.getElementById('waveform-_33');
+const _34 = document.getElementById('waveform-_34');
+if (_33) _33.classList.remove('hidden');
+try {
+const _1j = this.state._2p.find(_2w => _2w._13 && _2w._2a.length);
+if (!_1j || !this.ffmpeg) { this.showWaveformPlaceholder('_1 not ready'); return; }
+const _35 = 'editor_input' + _1j.id + '.mp4';
+const _36 = 'editor_audio' + _1j.id + '.wav';
+await this.ffmpeg.writeFile(_35, await _2(_1j._1g));
+await this.ffmpeg.exec(['-_j', _35, '-vn', '-acodec', 'pcm_s16le', '-ar', '16000', '-ac', '1', _36]);
+const _37 = await this.ffmpeg.readFile(_36);
+await this.ffmpeg.deleteFile(_35);
+await this.ffmpeg.deleteFile(_36);
+const _38 = await this.decodeWavData(_37);
+this.state.waveformData = _38;
+this.drawWaveform();
+if (_33) _33.classList.add('hidden');
+if (_34) _34.classList.add('hidden');
+if (this.state.scene === 'vlog') this.detectPauses(_38);
+} catch (e) { console.error('Audio extract failed:', e); this.showWaveformPlaceholder('音频提取失败'); if (_33) _33.classList.add('hidden'); }
+}
+showWaveformPlaceholder(msg) {
+const _y = document.getElementById('waveform-_34');
+if (_y) { _y.classList.remove('hidden'); _y.querySelector('p').textContent = msg; }
+}
+async decodeWavData(_37) {
+const _39 = _37 instanceof Uint8Array ? _37._39 : _37;
+const _3a = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+const _3b = await _3a.decodeAudioData(_39.slice(0));
+const _3c = _3b.getChannelData(0);
+const _3d = [];
+const _3e = Math.max(1, Math.floor(_3c.length / 2000));
+for (let _j = 0; _j < _3c.length; _j += _3e) {
+let _3f = 0; let _1m = 0;
+for (let _3g = _j; _3g < Math._1o(_j + _3e, _3c.length); _3g++) { _3f += Math.abs(_3c[_3g]); _1m++; }
+_3d.push(_3f / _1m);
+}
+_3a.close();
+return { _3d, _2t: _3b._2t, sampleRate: _3b.sampleRate };
+}
+drawWaveform() {
+const _15 = this.state.waveformData;
+if (!_15) return;
+const _9 = document.getElementById('waveform-_9');
+const _16 = document.getElementById('waveform-_16');
+if (!_9 || !_16) return;
+const _3h = _16.getBoundingClientRect();
+_9.width = _3h.width * window.devicePixelRatio;
+_9.height = _3h.height * window.devicePixelRatio;
+const _a = _9.getContext('2d');
+_a.scale(window.devicePixelRatio, window.devicePixelRatio);
+_a.clearRect(0, 0, _3h.width, _3h.height);
+const _3d = _15._3d;
+const _3i = Math.max(..._3d, 0.001);
+const _3j = _3h.width / _3d.length;
+const _3k = this.state.waveformZoom || 1;
+const _3l = Math.ceil(_3d.length / _3k);
+const _3m = 0;
+for (let _j = 0; _j < _3l; _j++) {
+const _1s = Math.floor(_j * _3k + _3m);
+if (_1s >= _3d.length) break;
+const _3n = _3d[_1s] / _3i;
+const _3o = _3n * _3h.height * 0.85;
+const _3p = _j * _3j * _3k;
+const _3q = (_3h.height - _3o) / 2;
+_a.fillStyle = _3n > 0.3 ? '#fbbf24' : '#475569';
+_a.fillRect(_3p, _3q, Math.max(1, _3j * _3k - 0.5), _3o);
+}
+this.drawWaveformSegments(_a, _3h, _15._2t);
+this.drawWaveformPlayhead(_a, _3h, _15._2t);
+}
+drawWaveformSegments(_a, _3h, _2t) {
+const _2p = this.state._2p.filter(_2w => _2w._13 && _2w._2a.length);
+let _23 = [];
+_2p.forEach(_1j => { _1j._2a.forEach((_3z, _1s) => { if (_1j.selectedSegments.has(_1s)) _23.push(_3z); }); });
+_23.forEach((_3z, _j) => {
+const _3r = (_3z._u / _2t) * _3h.width;
+const _3s = (_3z.end / _2t) * _3h.width;
+_a.fillStyle = _j === this.state.editorCurrentSegment ? 'rgba(245,158,11,0.15)' : 'rgba(16,185,129,0.1)';
+_a.fillRect(_3r, 0, _3s - _3r, _3h.height);
+});
+}
+drawWaveformPlayhead(_a, _3h, _2t) {
+const _1k = document.getElementById('editor-_1k');
+if (!_1k || !_2t) return;
+const _3p = (_1k.currentTime / _2t) * _3h.width;
+_a.strokeStyle = '#ef4444';
+_a.lineWidth = 2;
+_a.beginPath(); _a.moveTo(_3p, 0); _a.lineTo(_3p, _3h.height); _a.stroke();
+_a.fillStyle = '#ef4444';
+_a.beginPath(); _a.moveTo(_3p, 0); _a.lineTo(_3p - 5, 8); _a.lineTo(_3p + 5, 8); _a.fill();
+}
+detectPauses(audioData) {
+const { _3d, _2t } = audioData;
+const _3i = Math.max(..._3d, 0.001);
+const _t = _3i * 0.1;
+const _3t = 0.5;
+const _3u = _2t / _3d.length;
+const _3v = Math.ceil(_3t / _3u);
+let _3w = [];
+for (let _j = 0; _j < _3d.length - _3v; _j++) {
+let _3x = true;
+for (let _3g = 0; _3g < _3v; _3g++) { if (_3d[_j + _3g] > _t) { _3x = false; break; } }
+if (_3x) { _3w.push({ _u: _j * _3u, end: (_j + _3v) * _3u }); _j += _3v - 1; }
+}
+if (_3w.length > 0) this.showToast(`检测到 ${_3w.length} 处疑似停顿，已标出`, '✅');
+this.state.detectedPauses = _3w;
+}
+redrawWaveformPlayhead() {
+const _15 = this.state.waveformData;
+if (!_15) return;
+const _9 = document.getElementById('waveform-_9');
+const _16 = document.getElementById('waveform-_16');
+if (!_9 || !_16) return;
+const _3h = _16.getBoundingClientRect();
+const _a = _9.getContext('2d');
+_a.clearRect(0, 0, _3h.width, _3h.height);
+const _3d = _15._3d;
+const _3i = Math.max(..._3d, 0.001);
+const _3j = _3h.width / _3d.length;
+const _3k = this.state.waveformZoom || 1;
+const _3l = Math.ceil(_3d.length / _3k);
+for (let _j = 0; _j < _3l; _j++) {
+const _1s = Math.floor(_j * _3k);
+if (_1s >= _3d.length) break;
+const _3n = _3d[_1s] / _3i;
+const _3o = _3n * _3h.height * 0.85;
+const _3p = _j * _3j * _3k;
+const _3q = (_3h.height - _3o) / 2;
+_a.fillStyle = _3n > 0.3 ? '#fbbf24' : '#475569';
+_a.fillRect(_3p, _3q, Math.max(1, _3j * _3k - 0.5), _3o);
+}
+this.drawWaveformSegments(_a, _3h, _15._2t);
+this.drawWaveformPlayhead(_a, _3h, _15._2t);
+}
+setPreviewRatio(ratio) {
+this.state.previewRatio = ratio;
+document.querySelectorAll('.ratio-_58').forEach(_58 => {
+const _13 = _58.dataset.ratio === ratio;
+_58.classList.toggle('_13', _13);
+_58.classList.toggle('border-amber-500', _13);
+_58.classList.toggle('border-white/10', !_13);
+});
+const _3y = { original: 16/9, '16:9': 16/9, '9:16': 9/16, '1:1': 1, '4:5': 4/5 };
+document.getElementById('preview-_16').style.aspectRatio = _3y[ratio] || 16/9;
+}
+setExportRatio(ratio) { this.state.exportRatio = ratio; document.querySelectorAll('.export-ratio-_58').forEach(_58 => { const _13 = _58.dataset.ratio === ratio; _58.classList.toggle('_13', _13); _58.classList.toggle('border-amber-500', _13); _58.classList.toggle('border-white/10', !_13); }); }
+setResolution(res) { this.state.exportResolution = res; document.querySelectorAll('.res-_58').forEach(_58 => { const _13 = _58.dataset.res === res; _58.classList.toggle('_13', _13); _58.classList.toggle('border-amber-500', _13); _58.classList.toggle('border-white/10', !_13); }); }
+setSubtitleStyle(style) {
+const _x = this.getMemberConfig()[this.state.memberLevel];
+if (_x.subtitleStyles < 6 && ['xiaohongshu', 'bilibili', 'kuaishou', 'zhishi', 'movie'].includes(style)) { this.showToast('当前等级仅支持 2 种字幕风格，请升级', '💎'); return; }
+this.state.subtitleStyle = style;
+document.querySelectorAll('.style-_58').forEach(_58 => { const _13 = _58.dataset.style === style; _58.classList.toggle('_13', _13); _58.classList.toggle('border-amber-500', _13); _58.classList.toggle('border-white/10', !_13); });
+this.updateSubtitlePreview();
+}
+renderSegmentSubtitleEditor() {
+const _16 = document.getElementById('segment-subtitle-editor');
+_16.innerHTML = '';
+this.state._2p.forEach((_1j) => {
+_1j.selectedSegments.forEach(_1s => {
+const _3z = _1j._2a[_1s]; if (!_3z) return;
+const _40 = document.createElement('_w');
+_40.className = 'p-3 rounded-lg bg-dark-900 border border-white/5';
+const _2l = Math.floor(_3z._u / 60); const _2m = _3z._u % 60;
+const _41 = document.createElement('span');
+_41.className = 'text-[10px] px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-400';
+_41.textContent = _1j.name;
+const _42 = document.createElement('span');
+_42.className = 'text-xs text-gray-400';
+_42.textContent = `${_2l}:${_2m.toString().padStart(2,'0')}`;
+const _2k = document.createElement('_w');
+_2k.className = 'flex items-center gap-2 mb-2';
+_2k.appendChild(_41); _2k.appendChild(_42);
+const _43 = document.createElement('_43');
+_43.className = 'w-full bg-dark-800 rounded-lg border border-white/10 p-2 text-_2l text-gray-200 resize-none focus:border-amber-500/50 focus:outline-none';
+_43.rows = 2;
+_43._34 = '修改字幕文案...';
+_43.value = _3z.subtitle || '';
+_43.addEventListener('input', (e) => this.updateSegmentSubtitle(_1j.id, _1s, e._18.value));
+_40.appendChild(_2k); _40.appendChild(_43);
+_16.appendChild(_40);
+});
+});
+}
+updateSegmentSubtitle(materialId, segIdx, value) { const _1j = this.state._2p.find(_2w => _2w.id === materialId); if (_1j && _1j._2a[segIdx]) _1j._2a[segIdx].subtitle = this.sanitizeInput(value, 100); }
+updateSubtitlePreview() {
+this.state.fontFamily = document.getElementById('font-family')?.value || this.state.fontFamily;
+this.state._4r = document.getElementById('font-_1q')?.value || this.state._4r;
+const _44 = document.getElementById('preview-subtitle');
+let _45 = '';
+for (const _1j of this.state._2p) { for (const _1s of _1j.selectedSegments) { if (_1j._2a[_1s]?.subtitle) { _45 = _1j._2a[_1s].subtitle; break; } } if (_45) break; }
+if (!_45) { _44.classList.add('hidden'); return; }
+_44.classList.remove('hidden');
+_44.textContent = _45;
+const _46 = { small: '16px', medium: '20px', large: '24px', xlarge: '28px' };
+const _1q = _46[this.state._4r] || '20px';
+const _47 = this.state.fontFamily;
+const _48 = {
+douyin: `color: #fff; text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000; font-weight: 800; font-family: ${_47}; font-_1q: ${_1q};`,
+xiaohongshu: `color: #1f1f1f; background: #fff; padding: 6px 20px; border-radius: 12px; font-weight: 500; font-family: ${_47}; font-_1q: ${_1q};`,
+bilibili: `color: #fff; background: rgba(0,0,0,0.6); padding: 6px 16px; border-radius: 4px; font-family: ${_47}; font-_1q: ${_1q};`,
+kuaishou: `color: #fef08a; text-shadow: 2px 2px 0 #000; font-weight: 900; font-family: ${_47}; font-_1q: ${_1q};`,
+zhishi: `color: #fff; background: rgba(59,130,246,0.85); padding: 6px 16px; border-radius: 6px; font-weight: 600; font-family: ${_47}; font-_1q: ${_1q};`,
+movie: `color: #fbbf24; text-shadow: 0 2px 8px rgba(0,0,0,0.8); font-weight: 700; letter-spacing: 2px; font-family: ${_47}; font-_1q: ${_1q};`
+};
+_44.style = _48[this.state.subtitleStyle] || _48.douyin;
+}
+updateWatermark() {
+const _49 = document.getElementById('preview-watermark');
+const _x = this.getMemberConfig()[this.state.memberLevel];
+if (_x.watermark === 'free') { _49.className = 'watermark-free'; _49.textContent = '智剪 Pro 免费版'; }
+else { _49.className = 'watermark-paid'; _49.textContent = '智剪Pro'; }
+}
+toggleIntroOutro() { this.state.hasIntro = document.getElementById('_55-intro')._2y; this.state.hasOutro = document.getElementById('_55-outro')._2y; document.getElementById('intro-input').classList.toggle('hidden', !this.state.hasIntro); document.getElementById('outro-input').classList.toggle('hidden', !this.state.hasOutro); }
+updateIntroOutro() { this.state.introTitle = document.querySelector('#intro-input input')?.value || ''; this.state.outroTitle = document.querySelector('#outro-input input')?.value || ''; document.getElementById('intro-preview').textContent = this.state.introTitle || '片头标题'; document.getElementById('outro-preview').textContent = this.state.outroTitle || '片尾文案'; }
+setQuality(q) { this.state.exportQuality = q; document.querySelectorAll('.quality-_58').forEach(_58 => { const _13 = _58.dataset.quality === q; _58.classList.toggle('_13', _13); _58.classList.toggle('border-amber-500', _13); _58.classList.toggle('border-white/10', !_13); }); }
+handleBgmUpload(e) { const _1g = e._18._1b[0]; if (!_1g) return; if (!['audio/mp3', 'audio/wav', 'audio/mpeg'].includes(_1g.type)) { this.showToast('仅支持 MP3 / WAV', '⚠️'); return; } if (this.state.bgmUrl) URL.revokeObjectURL(this.state.bgmUrl); this.state.bgmFile = _1g; this.state.bgmUrl = URL.createObjectURL(_1g); document.getElementById('bgm-info').classList.remove('hidden'); document.getElementById('bgm-name').textContent = _1g.name + ' (' + (_1g._1q / 1024 / 1024).toFixed(1) + 'MB)'; this.showToast('背景音乐已加载', '✅'); }
+clearBgm() { if (this.state.bgmUrl) URL.revokeObjectURL(this.state.bgmUrl); this.state.bgmFile = null; this.state.bgmUrl = null; document.getElementById('bgm-info').classList.add('hidden'); document.getElementById('bgm-input').value = ''; }
+async preloadFFmpeg() {
+if (!_1) { console.warn('_1 not available, export disabled'); this.showToast('导出功能需要 _1，加载失败', '⚠️'); return; }
+try { this.ffmpeg = new _1(); this.ffmpeg.on('log', ({ message }) => console.log('[_1]', message)); } catch (e) { console.error('preloadFFmpeg error:', e); }
+}
+async loadFFmpeg() {
+if (this.state.ffmpegLoaded) return;
+if (!_1) { this.showToast('_1 不可用，无法导出', '⚠️'); throw new Error('_1 not loaded'); }
+const _4a = document.getElementById('export-detail');
+_4a.textContent = '加载 _1...';
+await this.ffmpeg.load({ coreURL: await this.toBlobURL('https:
+this.state.ffmpegLoaded = true;
+_4a.textContent = '_1 就绪';
+}
+async toBlobURL(_1i, mimeType) { const _2e = await fetch(_1i); const _4b = await _2e._4b(); return URL.createObjectURL(_4b); }
+async startExport() {
+const _4c = { draft: 5, sd: 10, hd: 15 };
+const _4d = _4c[this.state.exportQuality] || 15;
+if (!this.checkFreeLimit('export')) return;
+if (!this.state.demoMode && this.state.coins < _4d) { this.showToast('积分不足', '💎'); this.showRedeemModal(); return; }
+if (!window.WebAssembly) { this.showToast('浏览器不支持导出', '❌'); return; }
+let _20 = null;
+if (!this.state.demoMode) {
+_20 = this.createTransaction('export', -_4d, `Export ${this.state.exportQuality} _1k`, null);
+this.state.coins -= _4d;
+this.saveCoins();
+this.updateCoinDisplay();
+}
+this.state.isExporting = true; this.gotoPage('export');
+document.getElementById('export-progress').style.width = '0%';
+try { await this.loadFFmpeg(); await this.doExport(); if (_20) this.updateTransaction(_20, 'success'); if (!this.state.demoMode) { this.state.exportUsed++; this.saveMember(); } this.fillExportInfo(); this.gotoPage('done'); }
+catch (e) { console.error(e); this.showToast('导出失败：' + (e.message || ''), '❌'); if (_20) { this.updateTransaction(_20, 'failed', e.message); this.refundTransaction(_20, 'Export failed refund'); } this.gotoPage('edit'); }
+finally { this.state.isExporting = false; }
+}
+fillExportInfo() {
+const _4e = { original: '原始比例', '16:9': '16:9 横屏', '9:16': '9:16 竖屏', '1:1': '1:1 正方形', '4:5': '4:5 小红书' };
+const _4f = { '720': '720P', '1080': '1080P', '4k': '4K', original: '原始' };
+const _4g = { draft: '草稿', sd: '标清', hd: '高清' };
+let _4h = 0;
+if (this.state.hasIntro && this.state.introTitle) _4h += 3;
+if (this.state.hasOutro && this.state.outroTitle) _4h += 3;
+for (const _1j of this.state._2p) {
+for (const _1s of _1j.selectedSegments) {
+const _3z = _1j._2a[_1s];
+if (_3z) _4h += (_3z.end - _3z._u);
+}
+}
+const _1o = Math.floor(_4h / 60);
+const _1p = Math.floor(_4h % 60);
+const _x = this.getMemberConfig()[this.state.memberLevel];
+const _4i = _x.watermark === 'free' ? '智剪 Pro 免费版（不可关闭）' : '智剪Pro（品牌标识）';
+document.getElementById('export-info-ratio').textContent = _4e[this.state.exportRatio] || this.state.exportRatio;
+document.getElementById('export-info-res').textContent = _4f[this.state.exportResolution] || this.state.exportResolution;
+document.getElementById('export-info-quality').textContent = _4g[this.state.exportQuality] || this.state.exportQuality;
+document.getElementById('export-info-_2t').textContent = `${_1o}:${_1p.toString().padStart(2, '0')}`;
+document.getElementById('export-info-watermark').textContent = _4i;
+}
+async doExport() {
+const _4a = document.getElementById('export-detail');
+const _4e = { '16:9': [1920, 1080], '9:16': [1080, 1920], '1:1': [1080, 1080], '4:5': [1080, 1350] };
+const _4f = { '720': 720, '1080': 1080, '4k': 2160, 'original': null };
+let [targetW, targetH] = _4e[this.state.exportRatio] || [1920, 1080];
+const _4j = _4f[this.state.exportResolution];
+if (_4j && this.state.exportRatio !== 'original') {
+if (targetW > targetH) { targetH = Math.round(targetW * targetH / targetW); targetW = _4j; }
+else { targetW = Math.round(targetH * targetW / targetH); targetH = _4j; }
+}
+const _1b = [];
+if (this.state.hasIntro && this.state.introTitle) { _4a.textContent = '生成片头...'; const _4k = await this.createTextPng(this.state.introTitle, 'intro', targetW, targetH); await this.ffmpeg.writeFile('intro.png', _4k); await this.ffmpeg.exec(['-loop', '1', '-_j', 'intro.png', '-t', '3', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-an', 'intro.mp4']); _1b.push('intro.mp4'); }
+let _4l = 0;
+for (const _1j of this.state._2p) {
+_4a.textContent = `读取: ${_1j.name}...`;
+await this.ffmpeg.writeFile(`input_${_1j.id}.mp4`, await _2(_1j._1g));
+const _13 = Array.from(_1j.selectedSegments).map(_j => _1j._2a[_j]).sort((a, b) => a._u - b._u);
+for (const _3z of _13) {
+_4a.textContent = `处理片段 ${_4l+1}...`;
+const _2t = _3z.end - _3z._u; const _4m = `clip_${_4l}.mp4`;
+if (_3z.subtitle) { const _4n = await this.createSubtitlePng(_3z.subtitle, targetW, targetH); await this.ffmpeg.writeFile(`sub_${_4l}.png`, _4n); await this.ffmpeg.exec(['-_j', `input_${_1j.id}.mp4`, '-_j', `sub_${_4l}.png`, '-_2m', String(_3z._u), '-t', String(_2t), '-filter_complex', '[0:v][1:v]_44=0:main_h-overlay_h[vo]', '-map', '[vo]', '-map', '0:a?', '-c:v', 'libx264', '-c:a', 'aac', '-b:a', '128k', '-pix_fmt', 'yuv420p', '-crf', this.state.exportQuality === 'hd' ? '23' : '28', '-preset', 'fast', _4m]); }
+else { await this.ffmpeg.exec(['-_j', `input_${_1j.id}.mp4`, '-_2m', String(_3z._u), '-t', String(_2t), '-c:v', 'libx264', '-c:a', 'aac', '-b:a', '128k', '-pix_fmt', 'yuv420p', '-crf', this.state.exportQuality === 'hd' ? '23' : '28', '-preset', 'fast', _4m]); }
+_1b.push(_4m); _4l++;
+}
+}
+if (this.state.hasOutro && this.state.outroTitle) { _4a.textContent = '生成片尾...'; const _4o = await this.createTextPng(this.state.outroTitle, 'outro', targetW, targetH); await this.ffmpeg.writeFile('outro.png', _4o); await this.ffmpeg.exec(['-loop', '1', '-_j', 'outro.png', '-t', '3', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-an', 'outro.mp4']); _1b.push('outro.mp4'); }
+if (this.state.bgmFile) { _4a.textContent = '混音背景音乐...'; await this.ffmpeg.writeFile('bgm.mp3', await _2(this.state.bgmFile)); }
+if (_1b.length === 1) { await this.ffmpeg.exec(['-_j', _1b[0], '-c', 'copy', 'output.mp4']); }
+else { _4a.textContent = '合并...'; const _4p = _1b.map(f => `_1g '${f}'`).join('\n'); await this.ffmpeg.writeFile('concat.txt', new TextEncoder().encode(_4p)); await this.ffmpeg.exec(['-f', 'concat', '-safe', '0', '-_j', 'concat.txt', '-c', 'copy', 'output.mp4']); }
+if (this.state.bgmFile) { _4a.textContent = '混音...'; await this.ffmpeg.exec(['-_j', 'output.mp4', '-_j', 'bgm.mp3', '-filter_complex', '[1:a]volume=0.1[bgm];[0:a][bgm]amix=inputs=2:_2t=first[aout]', '-map', '0:v', '-map', '[aout]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '128k', 'final.mp4']); await this.ffmpeg.exec(['-_j', 'final.mp4', '-c', 'copy', 'output.mp4']); }
+_4a.textContent = '生成下载...';
+const _15 = await this.ffmpeg.readFile('output.mp4');
+const _4b = new Blob([_15._39], { type: '_1k/mp4' });
+const _1i = URL.createObjectURL(_4b);
+const _4q = document.getElementById('download-_4q');
+_4q.href = _1i;
+_4q.download = `智剪Pro_${this.state.exportRatio.replace(':','_3p')}_${new Date().getTime()}.mp4`;
+}
+async createSubtitlePng(text, w, _3o) {
+const _9 = document.createElement('_9'); _9.width = w; _9.height = _3o;
+const _a = _9.getContext('2d'); _a.clearRect(0, 0, w, _3o);
+const _46 = { small: 16, medium: 20, large: 24, xlarge: 28 };
+const _4r = _46[this.state._4r] || 20;
+const _47 = this.state.fontFamily;
+_a.font = `bold ${_4r}px "${_47.split(',')[0].trim()}", sans-serif`;
+_a.textAlign = 'center'; _a.textBaseline = 'middle';
+const _4s = _a.measureText(text); const _4t = _4s.width;
+const _4u = 24; const _4v = 12;
+const _4w = (w - _4t - _4u * 2) / 2; const _4x = _3o - 120;
+const style = this.state.subtitleStyle;
+if (style === 'xiaohongshu') { _a.fillStyle = '#fff'; _a.fillRect(_4w, _4x, _4t + _4u * 2, _4r + _4v * 2); _a.fillStyle = '#1f1f1f'; _a.fillText(text, w / 2, _4x + _4r / 2 + _4v); }
+else if (style === 'bilibili') { _a.fillStyle = 'rgba(0,0,0,0.6)'; _a.fillRect(_4w, _4x, _4t + _4u * 2, _4r + _4v * 2); _a.fillStyle = '#fff'; _a.fillText(text, w / 2, _4x + _4r / 2 + _4v); }
+else if (style === 'kuaishou') { _a.fillStyle = 'rgba(0,0,0,0.5)'; _a.fillRect(_4w, _4x, _4t + _4u * 2, _4r + _4v * 2); _a.fillStyle = '#fef08a'; _a.shadowColor = '#000'; _a.shadowBlur = 4; _a.fillText(text, w / 2, _4x + _4r / 2 + _4v); _a.shadowBlur = 0; }
+else if (style === 'zhishi') { _a.fillStyle = 'rgba(59,130,246,0.85)'; _a.fillRect(_4w, _4x, _4t + _4u * 2, _4r + _4v * 2); _a.fillStyle = '#fff'; _a.fillText(text, w / 2, _4x + _4r / 2 + _4v); }
+else if (style === 'movie') { _a.fillStyle = 'rgba(0,0,0,0.5)'; _a.fillRect(_4w, _4x, _4t + _4u * 2, _4r + _4v * 2); _a.fillStyle = '#fbbf24'; _a.shadowColor = 'rgba(0,0,0,0.8)'; _a.shadowBlur = 8; _a.fillText(text, w / 2, _4x + _4r / 2 + _4v); _a.shadowBlur = 0; }
+else { _a.fillStyle = 'rgba(0,0,0,0.5)'; _a.fillRect(_4w, _4x, _4t + _4u * 2, _4r + _4v * 2); _a.fillStyle = '#fff'; _a.shadowColor = '#000'; _a.shadowBlur = 4; _a.fillText(text, w / 2, _4x + _4r / 2 + _4v); _a.shadowBlur = 0; }
+_a.fillStyle = 'rgba(255,255,255,0.25)'; _a.font = 'bold 14px sans-serif'; _a.textAlign = 'right'; _a.textBaseline = 'bottom';
+_a.fillText(this.getWatermarkText(), w - 12, _3o - 12);
+const _4b = await new Promise(r => _9.toBlob(r, 'image/png'));
+return new Uint8Array(await _4b.arrayBuffer());
+}
+async createTextPng(text, type, w, _3o) {
+const _9 = document.createElement('_9'); _9.width = w; _9.height = _3o;
+const _a = _9.getContext('2d');
+if (type === 'intro') { const _4y = _a.createLinearGradient(0, 0, w, _3o); _4y.addColorStop(0, '#d97706'); _4y.addColorStop(1, '#fbbf24'); _a.fillStyle = _4y; }
+else { _a.fillStyle = '#141414'; }
+_a.fillRect(0, 0, w, _3o);
+_a.font = `bold ${Math.round(w / 12)}px "${this.state.fontFamily.split(',')[0].trim()}", sans-serif`;
+_a.textAlign = 'center'; _a.textBaseline = 'middle';
+_a.fillStyle = type === 'intro' ? '#0a0a0a' : '#ffffff';
+_a.fillText(text, w / 2, _3o / 2);
+_a.fillStyle = 'rgba(255,255,255,0.25)'; _a.font = 'bold 14px sans-serif'; _a.textAlign = 'right'; _a.textBaseline = 'bottom';
+_a.fillText(this.getWatermarkText(), w - 12, _3o - 12);
+const _4b = await new Promise(r => _9.toBlob(r, 'image/png'));
+return new Uint8Array(await _4b.arrayBuffer());
+}
+async fetchWithRetry(_1i, options, retries = 2, delay = 3000) {
+const _4z = { ...(options._4z || {}) };
+if (this.state.authToken) _4z['_3p-auth-token'] = this.state.authToken;
+_4z['_3p-request-timestamp'] = String(Date._7());
+if (this.fingerprint) _4z['_3p-fingerprint'] = this.fingerprint;
+for (let _j = 0; _j <= retries; _j++) { try { const _50 = new AbortController(); const timeout = setTimeout(() => _50.abort(), 30000); const _2e = await fetch(_1i, { ...options, _4z, signal: _50.signal }); clearTimeout(timeout); return _2e; } catch (e) { if (_j === retries) throw e; this.showToast(`网络请求失败，${delay / 1000}秒后重试...`, '⏳'); await new Promise(r => setTimeout(r, delay)); } }
+}
+updateCoinDisplay() { document.getElementById('coin-display').textContent = this.state.coins; document.getElementById('modal-coins').textContent = this.state.coins; }
+saveCoins() { localStorage.setItem('sp_coins', String(this.state.coins)); if (!localStorage.getItem('sp_coins_expiry')) localStorage.setItem('sp_coins_expiry', String(Date._7() + 365 * 24 * 3600 * 1000)); }
+createTransaction(type, amount, description, materialId) { const id = '_51-' + Date._7() + '-' + Math.random().toString(36).slice(2, 8); const _51 = { id, type, amount, description, _4a: 'pending', refundedAmount: 0, timestamp: Date._7(), materialId: materialId || null, error: null }; this.state.transactionHistory.push(_51); this.saveTransactions(); return id; }
+updateTransaction(id, _4a, error) { const _51 = this.state.transactionHistory.find(t => t.id === id); if (_51) { _51._4a = _4a; if (error) _51.error = error; this.saveTransactions(); } }
+refundTransaction(id, reason) { const _51 = this.state.transactionHistory.find(t => t.id === id); if (!_51 || _51._4a === '_53' || _51.refundedAmount !== 0) return false; const _52 = Math.abs(_51.amount); _51._4a = '_53'; _51.refundedAmount = _52; _51.refundReason = reason; _51.refundTime = Date._7(); this.state.coins += _52; this.saveCoins(); this.saveTransactions(); this.updateCoinDisplay(); this.showToast(`${reason}，已退还 ${_52} 积分`, '💰'); return true; }
+saveTransactions() { localStorage.setItem('sp_transactions', JSON.stringify(this.state.transactionHistory.slice(-500))); }
+getTransactionHistory() { return [...this.state.transactionHistory].sort((a, b) => b.timestamp - a.timestamp); }
+autoRefundFailed() { let _53 = 0; this.state.transactionHistory.forEach(_51 => { if ((_51._4a === 'failed' || _51._4a === 'pending') && _51.refundedAmount === 0 && _51.amount < 0) { if (this.refundTransaction(_51.id, '服务异常自动退款')) _53++; } }); return _53; }
+async redeemCode() { const input = document.getElementById('redeem-_54'); const _54 = input.value.trim(); if (!_54) { this.showToast('请输入兑换码', '⚠️'); return; } const _55 = this.validateRedeemCode(_54); if (!_55.valid) { this.showToast(_55.reason, '⚠️'); return; } try { const _2e = await this.fetchWithRetry(`${this.state.workerUrl}/redeem`, { method: 'POST', _4z: { 'Content-Type': 'application/json' }, body: JSON.stringify({ _54: _55.normalized }) }, 1, 2000); const _24 = await _2e.json(); if (_24.success) { if (_24.type === 'coin') { this.state.coins += _24.coins; this.saveCoins(); this.updateCoinDisplay(); this.showToast(`兑换成功！+${_24.coins} 积分`, '💎'); } else if (_24.type === 'member') { this.state.memberLevel = _24.level; this.state.memberExpiry = Date._7() + _24.expiryDays * 24 * 3600 * 1000; this.saveMember(); this.updateMemberBadge(); this.showToast(`会员激活成功！${_24.memberType}`, '💎'); } input.value = ''; } else { this.showToast(_24.message || '兑换失败', '❌'); } } catch (e) { this.showToast('网络错误', '❌'); } }
+toggleDemoMode() { this.state.demoMode = !this.state.demoMode; localStorage.setItem('sp_demo', String(this.state.demoMode)); this.updateDemoLabel(); this.updateNewUserBanner(); this.updateAnalyzeCost(); this.updateMemberBadge(); this.showToast(this.state.demoMode ? '演示模式' : '真实模式', '✅'); }
+updateDemoLabel() { document.getElementById('demo-label').textContent = this.state.demoMode ? '演示模式' : '真实模式'; document.getElementById('_58-demo').classList.toggle('bg-amber-500/20', this.state.demoMode); document.getElementById('_58-demo').classList.toggle('text-amber-400', this.state.demoMode); }
+updateNewUserBanner() { const _56 = document.getElementById('new-user-_56'); if (!_56) return; _56.classList.toggle('hidden', this.state.demoMode || this.state.freeAnalysisUsed); }
+showSettings() { document.getElementById('modal-settings').classList.remove('hidden'); this.initToggle('demo', this.state.demoMode); this.initToggle('enterprise', this.state.enterpriseMode); this.switchSettingTab('advanced'); }
+initToggle(name, state) { const _57 = document.getElementById(`${name}-toggle-_57`); const _58 = document.getElementById(`toggle-${name}`); if (state) { _58.classList.add('bg-amber-500'); _58.classList.remove('bg-dark-900'); _57.classList.add('translate-_3p-5', 'bg-white'); _57.classList.remove('bg-gray-500'); } else { _58.classList.remove('bg-amber-500'); _58.classList.add('bg-dark-900'); _57.classList.remove('translate-_3p-5', 'bg-white'); _57.classList.add('bg-gray-500'); } }
+toggleDemoSetting() { this.state.demoMode = !this.state.demoMode; this.initToggle('demo', this.state.demoMode); }
+toggleEnterprise() { this.state.enterpriseMode = !this.state.enterpriseMode; this.initToggle('enterprise', this.state.enterpriseMode); }
+saveSettings() { this.state.workerUrl = document.getElementById('worker-_1i').value.trim() || this.state.workerUrl; this.state.authToken = document.getElementById('auth-token').value.trim(); localStorage.setItem('sp_worker', this.state.workerUrl); localStorage.setItem('sp_auth', this.state.authToken); localStorage.setItem('sp_demo', String(this.state.demoMode)); this.updateDemoLabel(); this.hideModal('modal-settings'); this.showToast('设置已保存', '✅'); }
+saveEnterpriseSettings() { this.state.enterpriseKey = document.getElementById('enterprise-key').value.trim(); localStorage.setItem('sp_enterprise', String(this.state.enterpriseMode)); localStorage.setItem('sp_enterprise_key', this.state.enterpriseKey); this.showToast('企业设置已保存', '✅'); }
+switchSettingTab(tab) { document.querySelectorAll('.setting-tab').forEach(t => { t.classList.toggle('bg-amber-500/10', t.dataset.tab === tab); t.classList.toggle('text-amber-400', t.dataset.tab === tab); t.classList.toggle('text-gray-400', t.dataset.tab !== tab); }); document.querySelectorAll('.setting-panel').forEach(p => p.classList.add('hidden')); document.getElementById(`tab-${tab}`).classList.remove('hidden'); }
+showRedeemModal() { document.getElementById('modal-redeem').classList.remove('hidden'); }
+hideModal(id) { document.getElementById(id).classList.add('hidden'); }
+showTransactionModal() { this.renderTransactionList(); document.getElementById('modal-transactions').classList.remove('hidden'); }
+renderTransactionList() {
+const _1l = document.getElementById('transaction-_1l');
+const _59 = document.getElementById('transaction-_59');
+const _5a = this.getTransactionHistory();
+if (!_5a.length) { _1l.innerHTML = ''; _59.classList.remove('hidden'); return; }
+_59.classList.add('hidden');
+_1l.innerHTML = _5a.map(t => {
+const _5b = new Date(t.timestamp).toLocaleString('zh-CN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+const _5c = t.amount < 0;
+const _5d = t._4a === '_53';
+const _5e = t._4a === 'success' ? 'text-emerald-400' : t._4a === 'failed' ? 'text-rose-400' : t._4a === '_53' ? 'text-blue-400' : 'text-amber-400';
+const _5f = t._4a === 'success' ? '已完成' : t._4a === 'failed' ? '失败' : t._4a === '_53' ? '已退款' : '进行中';
+const _5g = _5c ? `-${Math.abs(t.amount)}` : `+${t.amount}`;
+const _5h = _5d ? 'text-blue-400' : _5c ? 'text-rose-400' : 'text-emerald-400';
+const _5i = (t._4a === 'success' && !_5d) ? `<button class="text-[10px] px-2 py-1 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20 touch-_58" onclick="app.refundTransaction('${t.id}', '用户手动退款');app.renderTransactionList();">退款</button>` : '';
+return `<_w class="p-2.5 rounded-lg bg-dark-900 border border-white/5 flex items-center justify-between">
+<_w class="flex-1 _1o-w-0">
+<_w class="flex items-center gap-2 mb-1">
+<span class="font-mono text-[10px] ${_5h} font-bold">${_5g}</span>
+<span class="text-[10px] ${_5e}">${_5f}</span>
+</_w>
+<p class="text-[10px] text-gray-400 truncate">${t.description}</p>
+<p class="text-[9px] text-gray-600">${_5b}</p>
+${t.refundReason ? `<p class="text-[9px] text-blue-400/80">${t.refundReason}</p>` : ''}
+</_w>
+${_5i}
+</_w>`;
+}).join('');
+}
+confirmClearData() {
+if (!confirm('⚠️ 警告：这将清除所有本地数据（积分、会员信息、配置、分析记录），不可恢复！\n\n是否确认清除？')) return;
+if (!confirm('再次确认：清除后需要重新兑换积分或会员码，确定要继续吗？')) return;
+this.clearAllLocalData();
+}
+clearAllLocalData() {
+this.state._2p.forEach(_2w => { if (_2w._1i) URL.revokeObjectURL(_2w._1i); });
+if (this.state.bgmUrl) URL.revokeObjectURL(this.state.bgmUrl);
+const _5j = [
+'sp_coins', 'sp_coins_expiry', 'sp_demo', 'sp_worker', 'sp_auth',
+'sp_enterprise', 'sp_enterprise_key', 'sp_free_analysis', 'sp_tos_accepted',
+'sp_member_level', 'sp_member_expiry', 'sp_member_month',
+'sp_analysis_used', 'sp_export_used', 'sp_cover_used'
+];
+_5j.forEach(k => localStorage.removeItem(k));
+this.state = {
+page: 'home', coins: 0, demoMode: false, workerUrl: 'https:
+scene: 'ecommerce', exportQuality: 'hd', exportRatio: 'original', exportResolution: '1080',
+previewRatio: 'original', subtitleStyle: 'douyin',
+fontFamily: 'Microsoft YaHei, PingFang SC, sans-serif', _4r: 'medium',
+hasIntro: false, hasOutro: false, introTitle: '', outroTitle: '',
+isAnalyzing: false, isExporting: false, ffmpegLoaded: false,
+freeAnalysisUsed: false, authToken: '', enterpriseMode: false, enterpriseKey: '',
+_2p: [], nextMaterialId: 1, bgmFile: null, bgmUrl: null,
+memberLevel: 0, memberExpiry: 0, memberMonth: this.getCurrentMonth(),
+analysisUsed: 0, exportUsed: 0, coverUsed: 0
+};
+this.fingerprint = this.generateFingerprint();
+this.updateCoinDisplay(); this.updateDemoLabel(); this.updateMemberBadge();
+this.updateNewUserBanner(); this.renderMaterialsList(); this.updateAnalyzeCost();
+document.getElementById('_1g-input').value = '';
+document.getElementById('bgm-input').value = '';
+document.getElementById('_55-intro')._2y = false;
+document.getElementById('_55-outro')._2y = false;
+document.getElementById('intro-input').classList.add('hidden');
+document.getElementById('outro-input').classList.add('hidden');
+this.hideModal('modal-settings');
+this.gotoPage('home');
+this.showToast('所有本地数据已清除', '✅');
+}
+showToast(message, icon = '') { const _5k = document.getElementById('_5k'); _5k.innerHTML = `<span class="text-lg">${icon}</span><span>${message}</span>`; _5k.classList.remove('hidden'); setTimeout(() => _5k.classList.add('hidden'), 3000); }
+}
+window.app = new _0();
+loadFFmpegLibs();
+</script>
+</body>
+</html>
